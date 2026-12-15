@@ -17,7 +17,7 @@ COLUMN_MAP={
  "Calcium":"calcium","Chloride":"chloride","Creatinine":"creatinine",
  "Bilirubin_direct":"bilirubin_direct","Glucose":"glucose","Lactate":"lactate",
  "Magnesium":"magnesium","Phosphate":"phosphate","Potassium":"potassium",
- "Bilirubin_total":"bilirubin_total","TroponinI":"troponini","Hct":"hct",
+ "Bilirubin_total":"bilirubin_total","TroponinI":"troponin_i","Hct":"hct",
  "Hgb":"hgb","PTT":"ptt","WBC":"wbc","Fibrinogen":"fibrinogen",
  "Platelets":"platelets","Age":"age","Gender":"gender","Unit1":"unit1",
  "Unit2":"unit2","HospAdmTime":"hosp_adm_time","ICULOS":"iculos",
