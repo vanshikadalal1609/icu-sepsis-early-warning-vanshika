@@ -1,1 +1,74 @@
-# icu-sepsis-early-warning-vanshika
+# ICU Sepsis Early-Warning Engine
+
+**Patient-level machine learning · Explainable ICU time-series risk modelling · PostgreSQL analytics · Streamlit triage research console**
+
+This repository contains a reproducible research prototype using the public PhysioNet/CinC Challenge 2019 hourly ICU training cohort. It estimates whether a patient's inferred sepsis onset falls within the next six hours. It is **not a medical device** and must never be used for diagnosis, treatment, alarm routing, or real-patient prioritization.
+
+## Measured baseline results
+
+The uploaded CSV contains **1,552,210 hourly rows from 40,336 patients**; **2,932 patients** have at least one positive `SepsisLabel`. For a laptop-scale experiment, a seeded, stratified sample of 15,000 patients was split by patient into 10,500 train, 2,250 validation, and 2,250 test patients. Training-only negative downsampling was used. The threshold was selected on validation to target 90% specificity, then frozen for test.
+
+| Held-out metric | Result |
+|---|---:|
+| PR-AUC | **0.0762** |
+| ROC-AUC | **0.8431** |
+| Sensitivity | **51.0%** |
+| Specificity | **92.6%** |
+| Precision | **7.5%** |
+| Brier score | **0.0113** |
+| Alert episode starts / 100 patient-days | **35.3** |
+
+These are measured results, not targets. The low precision and high alert burden are significant limitations. Performance is internal to a patient-level holdout from the public training cohort; no external-hospital evaluation was performed.
+
+## Target definition and leakage controls
+
+PhysioNet `SepsisLabel=1` begins six hours before the annotated onset. We infer onset as the first positive-label hour plus six. A row is positive when onset is after the current hour and no more than six hours ahead; rows at or after inferred onset are excluded. This is a six-hour event-window task, **not** an exact reproduction of the original challenge's 6–12-hour scoring task.
+
+Patients are split before model fitting. Forward fill is within patient only, limited to six hours, and never backfills. Missingness indicators are created before imputation. The median imputer is fitted on train only. Validation and test rows are not downsampled. The alert threshold is selected on validation only. `Patient_ID` and `Hour` are metadata, never predictors.
+
+## Repository map
+
+- `src/sepsis_ews/` — reusable validation, feature, split, model, evaluation, and explanation modules.
+- `scripts/train_and_score.py` — seeded cohort sampling and LightGBM training/evaluation.
+- `scripts/run_eda.py` — cohort profile and reproducible figures.
+- `scripts/bias_audit.py` — descriptive age/sex subgroup audit.
+- `dashboard/app.py` — Streamlit test-cohort triage and patient trajectory console.
+- `sql/` — PostgreSQL staging/analytics schema, six example queries, materialized views.
+- `docs/MODEL_CARD.md` and `docs/TECHNICAL_NOTES.md` — use restrictions, methodology, limitations.
+- `reports/` — EDA summary and subgroup audit artifacts.
+
+## Run on macOS / VS Code
+
+```bash
+git clone https://github.com/vanshikadalal1609/icu-sepsis-early-warning-vanshika.git
+cd icu-sepsis-early-warning-vanshika
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e '.[dev]'
+```
+
+Place the authorized combined training CSV at `data/raw/Dataset.csv` (the dataset is deliberately not committed).
+
+```bash
+python scripts/train_and_score.py --data data/raw/Dataset.csv --output artifacts --patients 15000
+python scripts/run_eda.py --data data/raw/Dataset.csv
+python scripts/bias_audit.py --data data/raw/Dataset.csv
+streamlit run dashboard/app.py
+pytest -q
+```
+
+For larger cohorts, raise `--patients` only after checking available memory. The default cohort is a reproducible laptop-friendly sample, not the full 40,336-patient cohort.
+
+## PostgreSQL
+
+Run `sql/01_schema.sql`, load approved de-identified data into the staging table and model scores into `analytics.patient_hour_risk`, then run `sql/02_clinical_queries.sql` and `sql/03_analytics_views.sql`. See technical notes before loading any source data into a shared database.
+
+## Research and data attribution
+
+Primary reference: Reyna et al., *Early Prediction of Sepsis from Clinical Data: the PhysioNet/Computing in Cardiology Challenge 2019* (2019). The paper describes the hourly cohort, Sepsis-3 label construction, and clinical-utility scoring that rewards timely predictions and penalizes false alarms. This project uses the public training data and cannot evaluate the sequestered third-hospital cohort.
+
+Data licensing and notices are retained separately in `LICENSE-DATA.txt`; source data itself is excluded from Git. Code licensing is in `LICENSE-CODE.txt`. Do not assume the code license applies to the dataset. Respect the source's redistribution and share-alike terms.
+
+## Safety and limitations
+
+Retrospective/de-identified; sampled training cohort; no external-site or prospective validation; low precision and high alarm burden; missingness may encode workflow; no EHR integration, clinician workflow assessment, regulatory review, or clinical deployment. The model is for education and research only.
