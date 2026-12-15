@@ -38,7 +38,8 @@ GROUP BY patient_id,model_version ORDER BY episode_starts DESC;
 
 -- 4. Alert burden by ICU length-of-stay hour and model.
 SELECT model_version,icu_los_hour,
-       COUNT(*) FILTER (WHERE risk_probability>=alert_threshold\n         AND (inferred_onset_hour IS NULL OR icu_los_hour<inferred_onset_hour)) AS alert_patient_hours,
+       COUNT(*) FILTER (WHERE risk_probability>=alert_threshold
+         AND (inferred_onset_hour IS NULL OR icu_los_hour<inferred_onset_hour)) AS alert_patient_hours,
        COUNT(DISTINCT patient_id) AS patients_observed
 FROM clinical.risk_predictions
 GROUP BY model_version,icu_los_hour ORDER BY model_version,icu_los_hour;
