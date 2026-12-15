@@ -12,7 +12,7 @@ from sklearn.metrics import average_precision_score, confusion_matrix, roc_auc_s
 def subgroup_bootstrap_ci(frame,threshold,n_boot=200,seed=42):
     """Patient-cluster percentile intervals for AUROC and sensitivity."""
     ids=frame.Patient_ID.unique()
-    rows={pid:np.flatnonzero(frame.Patient_ID.to_numpy()==pid) for pid in ids}
+    rows={pid:ix for pid,ix in frame.groupby("Patient_ID",sort=False).indices.items()}
     y=frame.target.to_numpy(dtype=int); p=frame.risk_probability.to_numpy(dtype=float)
     rng=np.random.default_rng(seed); aucs=[]; sensitivities=[]
     for _ in range(n_boot):
