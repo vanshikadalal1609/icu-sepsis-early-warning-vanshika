@@ -50,6 +50,20 @@ if test_metrics:
 else:
     st.info("Run model evaluation to populate held-out metrics.")
 
+logistic=metrics.get("logistic_regression_baseline")
+if logistic and logistic.get("test"):
+    st.markdown("**Model benchmark — held-out test set**")
+    comparison=pd.DataFrame([
+      {"Model":"LightGBM","PR-AUC":test_metrics.get("pr_auc"),"ROC-AUC":test_metrics.get("roc_auc"),
+       "Sensitivity":test_metrics.get("sensitivity"),"Specificity":test_metrics.get("specificity"),
+       "Precision":test_metrics.get("precision")},
+      {"Model":"Logistic Regression","PR-AUC":logistic["test"].get("pr_auc"),
+       "ROC-AUC":logistic["test"].get("roc_auc"),"Sensitivity":logistic["test"].get("sensitivity"),
+       "Specificity":logistic["test"].get("specificity"),"Precision":logistic["test"].get("precision")}
+    ])
+    st.dataframe(comparison.style.format({c:"{:.1%}" for c in comparison.columns if c!="Model"}),
+                 use_container_width=True,hide_index=True)
+
 st.subheader("Highest predicted risk at selected ICU hour")
 ranked=now.sort_values("risk_probability",ascending=False).head(50)
 st.dataframe(ranked[["Patient_ID","Hour","risk_probability","alert","target"]],
