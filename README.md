@@ -24,7 +24,7 @@ These are measured results from the previously completed baseline run, not targe
 
 PhysioNet `SepsisLabel=1` begins six hours before the annotated onset. We infer onset as the first positive-label hour plus six. A row is positive when inferred onset is after the current hour and no more than six hours ahead. The classifier is fitted and ordinary early-warning metrics are calculated on pre-onset rows only. Complete validation and test timelines, including at/after-onset hours, are retained separately and scored with the official PhysioNet/CinC 2019 evaluator for normalized utility. This six-hour classifier target is not identical to the original challenge label, but the official utility is applied to full patient timelines.
 
-Patients are split before model fitting. Forward fill is within patient only, limited to six rows, and never backfills. Missingness indicators are created before imputation. SpO2/FiO2 and SaO2/FiO2 oxygenation proxies, shock index, pulse pressure, partial qSOFA/SIRS proxies, organ-system flags, six-hour rolling means/standard deviations, and lactate clearance are engineered; no PaO2/PF ratio is constructed. Six-hour deltas are emitted only when the comparison row is exactly six elapsed hours earlier (not merely six records earlier). Alert episodes restart after a gap in hourly observations; monitored patient-days use observed patient-hours. The median imputer is fitted on train only. Validation and test rows are not downsampled. The inferred onset hour is retained only as evaluation metadata and explicitly excluded from the predictor matrix. Patient-level detection rate, median lead time/IQR, and never-septic false-alert episode share are calculated on held-out patients. Patient-cluster bootstrap 95% confidence intervals are reported for PR-AUC and official normalized utility. `Patient_ID` and `Hour` are metadata, never predictors.
+Patients are split before model fitting. Forward fill is within patient only, limited to six rows, and never backfills. Missingness indicators are created before imputation. SpO2/FiO2 and SaO2/FiO2 oxygenation proxies, shock index, pulse pressure, partial qSOFA/SIRS proxies, organ-system flags, six-hour rolling means/standard deviations, and lactate clearance are engineered; no PaO2/PF ratio is constructed. Six-hour deltas are emitted only when the comparison row is exactly six elapsed hours earlier (not merely six records earlier). Alert episodes restart after a gap in hourly observations. Only pre-onset alerts count as early-warning episodes, while the patient-day denominator includes the complete observed ICU stay. The median imputer is fitted on train only. Validation and test rows are not downsampled. The inferred onset hour is retained only as evaluation metadata and explicitly excluded from the predictor matrix. Patient-level detection rate, median lead time/IQR, and never-septic false-alert episode share are calculated on held-out patients. Patient-cluster bootstrap 95% confidence intervals are reported for PR-AUC and official normalized utility. `Patient_ID` and `Hour` are metadata, never predictors.
 
 ## Repository map
 
@@ -35,7 +35,6 @@ Patients are split before model fitting. Forward fill is within patient only, li
 - `scripts/build_prd_figures.py` — held-out ROC/PR, calibration, threshold and lead-time figures F7–F10.
 - `scripts/explain_model.py` — top-three patient-hour drivers and global/case-study SHAP figures F11–F12.
 - `scripts/bias_audit.py` — age, gender and ICU-unit subgroup AUROC/sensitivity with patient-bootstrap CIs; generates F13.
-- `scripts/bias_audit.py` — descriptive age, gender and ICU-unit-flag subgroup audit.
 - `scripts/load_postgres.py` — chunked source CSV loader and normalized PostgreSQL warehouse reconciliation.
 - `scripts/load_predictions_postgres.py` — chunked held-out prediction loader into the clinical risk table.
 - `scripts/vendor/evaluate_sepsis_score.py` — official [PhysioNet/CinC 2019 evaluator](https://github.com/physionetchallenges/evaluation-2019), retained under BSD-2-Clause.
@@ -91,10 +90,6 @@ pytest -q
 ```
 
 For final confidence intervals, use `BOOTSTRAP_REPS=1000 bash scripts/run_pipeline.sh` after tuning. Subgroup intervals use `--bootstrap-reps 200` by default; increase this for final reporting if runtime permits. For larger cohorts, raise `--patients` only after checking available memory. The default cohort is a reproducible laptop-friendly sample, not the full 40,336-patient cohort.
-
-## PostgreSQL
-
-Run `sql/01_schema.sql`, load approved de-identified data into the staging table and model scores into `analytics.patient_hour_risk`, then run `sql/02_clinical_queries.sql` and `sql/03_analytics_views.sql`. See technical notes before loading any source data into a shared database.
 
 ## Research and data attribution
 
