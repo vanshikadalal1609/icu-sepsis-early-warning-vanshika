@@ -15,7 +15,7 @@
 Default run samples 15,000 patients and caps the training matrix. Increase cohort size only after assessing RAM. For a full cohort run, memory optimization and chunked feature materialization to Parquet are recommended.
 
 ## Interpretation
-Global feature importance is available in artifacts/feature_importance.csv. The model is tree-based and predictions are not causal explanations. For bedside-level driver attribution, use SHAP on a separately selected validation/test subset and inspect feature direction and data quality.
+Global feature importance is available in artifacts/feature_importance.csv. The model is tree-based and predictions are not causal explanations. Patient-hour SHAP contributions are computed from the fitted LightGBM model. F11 summarizes global held-out contributions; F12 shows cumulative contribution waterfalls for representative true-alert, false-alarm and missed-case patient-hours when those case types exist. The top three drivers are exported for every held-out early-warning alert and sampled background hours. These are model attributions, not causal explanations.
 
 ## Data leakage checklist
 - Patient IDs are used only for grouping/splitting, never as features.
@@ -23,5 +23,5 @@ Global feature importance is available in artifacts/feature_importance.csv. The 
 - No backward fill, cross-patient imputation, or post-onset rows.
 - Threshold chosen without test data.
 - Alert episode counts reset across nonconsecutive observation hours; exposure is observed patient-hours divided by 24.
-- The subgroup audit evaluates held-out age/gender performance descriptively; it is not proof of fairness or clinical safety.
+- The subgroup audit evaluates held-out age, gender and MICU/SICU performance descriptively with patient-cluster confidence intervals; it is not proof of fairness or clinical safety.
 - Never use test metrics to tune features or hyperparameters.
