@@ -47,6 +47,15 @@ if test_metrics:
         value=test_metrics.get(key)
         col.metric(label,f"{value:.1%}" if value is not None else "n/a")
     st.caption("Metrics are retrospective and depend on the fixed held-out cohort and validation-selected threshold.")
+    ci=metrics.get("test_confidence_intervals",{}).get("intervals",{})
+    if ci:
+        def interval_text(name):
+            item=ci.get(name,{})
+            lo,hi=item.get("lower_95"),item.get("upper_95")
+            return f"{lo:.3f}–{hi:.3f}" if lo is not None and hi is not None else "n/a"
+        st.caption("Patient-cluster bootstrap 95% CIs — " + " · ".join(
+            [f"PR-AUC {interval_text('pr_auc')}",f"ROC-AUC {interval_text('roc_auc')}",
+             f"Sensitivity {interval_text('sensitivity')}",f"Specificity {interval_text('specificity')}"]))
 else:
     st.info("Run model evaluation to populate held-out metrics.")
 
