@@ -50,6 +50,7 @@ python scripts/load_postgres.py --data data/raw/Dataset.csv --chunk-size 100000
 # After model training, load held-out predictions for SQL analytics:
 python scripts/load_predictions_postgres.py --predictions artifacts/test_predictions.csv
 psql "$DATABASE_URL" -f sql/03_analytics_views.sql
+psql "$DATABASE_URL" -f sql/04_refresh_views.sql
 ```
 
 It creates the staging and normalized schemas, truncates only the staging table before reload, copies validated chunks, populates `clinical.patients`, `clinical.icu_stays`, `clinical.hourly_vitals` and `clinical.hourly_labs`, then checks staging-to-clinical row reconciliation. Keep database credentials out of GitHub.
