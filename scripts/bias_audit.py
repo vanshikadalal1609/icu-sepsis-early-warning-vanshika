@@ -42,7 +42,7 @@ def main():
     else:
         threshold=0.5
     # Read only patient-level demographic columns; never expose row-level identifiers in report.
-    cols={"Patient_ID","Age","Gender"}
+    cols={"Patient_ID","Age","Gender","Unit1","Unit2"}
     chunks=[]
     for chunk in pd.read_csv(a.data,usecols=lambda c:c in cols,chunksize=200000,low_memory=False):
         chunks.append(chunk.drop_duplicates("Patient_ID",keep="first"))
@@ -52,8 +52,9 @@ def main():
         bins=[-np.inf,40,60,75,np.inf],labels=["<40","40-60","60-75",">75"])
     report={"threshold":threshold,
       "interpretation":"Descriptive held-out subgroup metrics; not causal fairness evidence. Review sample sizes and missingness.",
-      "by_gender":{},"by_age_group":{}}
-    for field,key in [("Gender","by_gender"),("age_group","by_age_group")]:
+      "by_gender":{},"by_age_group":{},"by_unit1_flag":{},"by_unit2_flag":{}}
+    for field,key in [("Gender","by_gender"),("age_group","by_age_group"),
+                      ("Unit1","by_unit1_flag"),("Unit2","by_unit2_flag")]:
         for group,part in scored.groupby(field,dropna=False,observed=True):
             report[key][str(group)]=subgroup_metrics(part,threshold)
     report["missing_demographics_patients"]=int(scored.loc[scored.Age.isna() | scored.Gender.isna(),"Patient_ID"].nunique())
