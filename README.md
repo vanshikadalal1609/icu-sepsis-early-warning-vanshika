@@ -31,12 +31,15 @@ Patients are split before model fitting. Forward fill is within patient only, li
 - `src/sepsis_ews/` — reusable validation, feature, split, model, evaluation, and explanation modules.
 - `scripts/train_and_score.py` — seeded cohort sampling, model comparisons and full-timeline official evaluation.
 - `scripts/tune_model.py` — Optuna tuning with StratifiedGroupKFold on training patients only.
-- `scripts/run_eda.py` — cohort profile and reproducible figures.
+- `scripts/run_eda.py` — PRD biomedical EDA figures F1–F6 (200 dpi).
+- `scripts/build_prd_figures.py` — held-out ROC/PR, calibration, threshold and lead-time figures F7–F10.
+- `scripts/explain_model.py` — top-three patient-hour drivers and global/case-study SHAP figures F11–F12.
+- `scripts/bias_audit.py` — age, gender and ICU-unit subgroup AUROC/sensitivity with patient-bootstrap CIs; generates F13.
 - `scripts/bias_audit.py` — descriptive age, gender and ICU-unit-flag subgroup audit.
 - `scripts/load_postgres.py` — chunked source CSV loader and normalized PostgreSQL warehouse reconciliation.
 - `scripts/load_predictions_postgres.py` — chunked held-out prediction loader into the clinical risk table.
 - `scripts/vendor/evaluate_sepsis_score.py` — official [PhysioNet/CinC 2019 evaluator](https://github.com/physionetchallenges/evaluation-2019), retained under BSD-2-Clause.
-- `dashboard/app.py` — Streamlit retrospective risk console with calibration, precision-recall, subgroup and patient-driver diagnostics.
+- `dashboard/app.py` — Streamlit retrospective ward census, triage board, organ-system flags, threshold replay and patient bedside drill-down.
 - `sql/` — PostgreSQL staging/normalized clinical schemas, transactional load, seven clinical queries, materialized views and refresh script.
 - `docs/MODEL_CARD.md` and `docs/TECHNICAL_NOTES.md` — use restrictions, methodology, limitations.
 - `reports/` — EDA summary and subgroup audit artifacts.
@@ -87,7 +90,7 @@ streamlit run dashboard/app.py
 pytest -q
 ```
 
-For final confidence intervals, use `BOOTSTRAP_REPS=1000 bash scripts/run_pipeline.sh` after tuning. For larger cohorts, raise `--patients` only after checking available memory. The default cohort is a reproducible laptop-friendly sample, not the full 40,336-patient cohort.
+For final confidence intervals, use `BOOTSTRAP_REPS=1000 bash scripts/run_pipeline.sh` after tuning. Subgroup intervals use `--bootstrap-reps 200` by default; increase this for final reporting if runtime permits. For larger cohorts, raise `--patients` only after checking available memory. The default cohort is a reproducible laptop-friendly sample, not the full 40,336-patient cohort.
 
 ## PostgreSQL
 
