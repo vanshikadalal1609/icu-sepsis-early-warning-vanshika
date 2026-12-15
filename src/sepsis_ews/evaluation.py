@@ -23,13 +23,13 @@ def threshold_for_specificity(y,p,target=.90):
         if spec>=target: feasible.append(float(t))
     return min(feasible) if feasible else 1.0
 
-def alert_burden(patient_ids, hours, probabilities, threshold, sepsis_labels=None):
+def alert_burden(patient_ids, hours, probabilities, threshold, sepsis_labels=None, eligible_mask=None):
     """Count new alert episodes; gaps reset episodes; optionally identify never-septic episode share."""
     z=pd.DataFrame({"Patient_ID":patient_ids,"Hour":hours,
                     "alert":np.asarray(probabilities)>=threshold})
     if sepsis_labels is not None:
         z["sepsis_label"]=np.asarray(sepsis_labels,dtype=int)
-    z=z.sort_values(["Patient_ID","Hour"],kind="mergesort")
+    if eligible_mask is not None:\n        eligible=np.asarray(eligible_mask,dtype=bool)\n        if len(eligible)!=len(z): raise ValueError("eligible_mask must match the patient-hour rows")\n        z["alert"]=z.alert & eligible\n    z=z.sort_values(["Patient_ID","Hour"],kind="mergesort")
     grouped=z.groupby("Patient_ID",sort=False)
     previous_alert=grouped.alert.shift(fill_value=False)
     previous_hour=grouped.Hour.shift()
