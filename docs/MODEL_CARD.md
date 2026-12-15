@@ -12,6 +12,9 @@ The first positive SepsisLabel hour plus six hours is used as an estimate of ann
 ## Validation
 Patient-level stratified train/validation/test split. No patient appears in more than one split. Imputation is learned on training data only. Threshold selection uses validation data only; held-out test is evaluated once. Six-hour deltas require an exact six-hour elapsed-time match. Alert episodes restart after gaps in the hourly record.
 
+## Model comparisons and uncertainty
+The current training pipeline compares LightGBM with a scaled, class-weighted Logistic Regression baseline and a partial NEWS2-inspired clinical score. The NEWS2-inspired score requires at least four observed components, omits consciousness/GCS, and uses FiO2 as an imperfect supplemental-oxygen proxy; it must not be described as the validated NEWS2 instrument. LightGBM test metrics are accompanied by patient-cluster bootstrap percentile 95% confidence intervals.
+
 ## Baseline result — previous experiment
 A previously completed 15,000-patient experiment reported held-out PR-AUC 0.0762, ROC-AUC 0.8431, sensitivity 0.510, specificity 0.926, precision 0.075, and Brier score 0.0113. Its threshold was selected on validation to target 90% specificity. The previous alert burden estimate was approximately 35.3 episode starts per 100 patient-days.
 
