@@ -28,6 +28,8 @@ The source CSV is deliberately excluded from GitHub. Place the authorized file a
 - Preserved the supplied ODbL license text and clarified that the original code license has not yet been selected.
 - Added one-command pipeline runner and CI checks for 18 Python tests, Python compilation, shell syntax and PostgreSQL warehouse/BI-view smoke integration.
 - Follow-up dashboard review removed a stale undefined-variable reference from the ward summary; CI now runs Ruff's undefined-name check on the Streamlit app. Corrected the subgroup audit Markdown table to match all nine reported columns.
+- Added a Streamlit AppTest smoke test that launches the dashboard against a synthetic held-out cohort; the complete GitHub Actions workflow passed, including pytest, compilation, Ruff undefined-name check, shell syntax and PostgreSQL 16 smoke integration.
+- Added a fail-fast artifact validator for model bundle, metrics, held-out predictions, top-three SHAP drivers, subgroup audit and PRD figures F1–F13; wired it into the one-command pipeline so a run cannot print 'Pipeline complete' when required deliverables are missing.
 
 ## Important benchmark caveat
 
