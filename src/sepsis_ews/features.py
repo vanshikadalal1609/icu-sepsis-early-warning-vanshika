@@ -23,10 +23,10 @@ def engineer_features(frame: pd.DataFrame, fill_limit: int = 6) -> pd.DataFrame:
     grouped=x.groupby("Patient_ID",sort=False)
     hour_lag_5=grouped["Hour"].shift(5)
     hour_lag_6=grouped["Hour"].shift(6)
+    exact_six_hours=(x["Hour"]-hour_lag_6)==6
     for col in ROLLING_VARS:
         if col not in x: continue
         lag_value=grouped[col].shift(6)
-        exact_six_hours=(x["Hour"]-hour_lag_6)==6
         x[f"{col}_delta_6h"]=(x[col]-lag_value).where(exact_six_hours)
         # Six hourly observations, including current hour; suppress windows spanning gaps.
         roll=grouped[col].rolling(window=6,min_periods=6)
