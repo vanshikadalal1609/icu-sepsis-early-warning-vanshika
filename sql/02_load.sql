@@ -40,11 +40,11 @@ ON CONFLICT(patient_id,icu_los_hour) DO UPDATE SET
 INSERT INTO clinical.hourly_labs(
   patient_id,icu_los_hour,base_excess,hco3,ast,bun,alkalinephos,calcium,
   chloride,creatinine,bilirubin_direct,glucose,lactate,magnesium,phosphate,
-  potassium,bilirubin_total,troponini,hct,hgb,ptt,wbc,fibrinogen,platelets
+  potassium,bilirubin_total,troponin_i,hct,hgb,ptt,wbc,fibrinogen,platelets
 )
 SELECT patient_id,hour,base_excess,hco3,ast,bun,alkalinephos,calcium,
        chloride,creatinine,bilirubin_direct,glucose,lactate,magnesium,phosphate,
-       potassium,bilirubin_total,troponini,hct,hgb,ptt,wbc,fibrinogen,platelets
+       potassium,bilirubin_total,troponin_i,hct,hgb,ptt,wbc,fibrinogen,platelets
 FROM staging.icu_hourly
 ON CONFLICT(patient_id,icu_los_hour) DO UPDATE SET
   base_excess=EXCLUDED.base_excess,hco3=EXCLUDED.hco3,ast=EXCLUDED.ast,
@@ -53,7 +53,7 @@ ON CONFLICT(patient_id,icu_los_hour) DO UPDATE SET
   bilirubin_direct=EXCLUDED.bilirubin_direct,glucose=EXCLUDED.glucose,
   lactate=EXCLUDED.lactate,magnesium=EXCLUDED.magnesium,phosphate=EXCLUDED.phosphate,
   potassium=EXCLUDED.potassium,bilirubin_total=EXCLUDED.bilirubin_total,
-  troponini=EXCLUDED.troponini,hct=EXCLUDED.hct,hgb=EXCLUDED.hgb,
+  troponin_i=EXCLUDED.troponin_i,hct=EXCLUDED.hct,hgb=EXCLUDED.hgb,
   ptt=EXCLUDED.ptt,wbc=EXCLUDED.wbc,fibrinogen=EXCLUDED.fibrinogen,
   platelets=EXCLUDED.platelets;
 
