@@ -2,7 +2,9 @@
 CREATE MATERIALIZED VIEW IF NOT EXISTS analytics.mv_ward_triage AS
 SELECT rp.patient_id,rp.icu_los_hour,rp.model_version,rp.risk_probability,
        rp.alert_threshold,rp.driver_1,rp.driver_2,rp.driver_3,
-       p.age,p.gender,s.unit1_flag,s.unit2_flag,
+       p.age,p.gender,
+       CASE WHEN p.gender=0 THEN 'Female' WHEN p.gender=1 THEN 'Male' ELSE 'Unknown' END AS gender_label,
+       s.unit1_flag,s.unit2_flag,
        CASE WHEN s.unit1_flag=1 THEN 'MICU'
             WHEN s.unit2_flag=1 THEN 'SICU'
             ELSE 'Other / unknown' END AS icu_unit,
