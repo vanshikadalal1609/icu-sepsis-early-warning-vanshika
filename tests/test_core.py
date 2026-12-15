@@ -4,7 +4,7 @@ import numpy as np
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-from train_and_score import official_utility
+from train_and_score import official_utility, patient_bootstrap_official_utility
 from sepsis_ews.cleaning import validate_frame, make_six_hour_target
 from sepsis_ews.features import engineer_features
 from sepsis_ews.splitting import split_patient_ids
@@ -121,3 +121,12 @@ def test_physiology_features_and_past_only_rolling_windows():
     assert last.coagulation_flag==1
     assert last.hepatic_flag==1
     assert last.hypoperfusion_flag==1
+
+def test_official_utility_bootstrap_point_matches_official_evaluator():
+    d=pd.DataFrame({"Patient_ID":[1,1,1,2,2],"Hour":[0,1,2,0,1],
+      "SepsisLabel":[0,0,1,0,0]})
+    probabilities=[.1,.2,.8,.1,.1]
+    point=official_utility(d,probabilities,.5)["normalized_utility"]
+    ci=patient_bootstrap_official_utility(d,probabilities,.5,n_boot=30,seed=11)
+    assert ci["point_estimate"]==pytest.approx(point)
+    assert ci["lower_95"]<=ci["upper_95"]
