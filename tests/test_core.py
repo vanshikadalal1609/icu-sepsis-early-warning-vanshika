@@ -130,3 +130,12 @@ def test_official_utility_bootstrap_point_matches_official_evaluator():
     ci=patient_bootstrap_official_utility(d,probabilities,.5,n_boot=30,seed=11)
     assert ci["point_estimate"]==pytest.approx(point)
     assert ci["lower_95"]<=ci["upper_95"]
+
+def test_physically_impossible_vitals_become_missing():
+    d=pd.DataFrame({"Patient_ID":[1,1],"Hour":[0,1],"SepsisLabel":[0,0],
+      "HR":[80,999],"O2Sat":[95,10],"Temp":[37,80]})
+    z=validate_frame(d)
+    assert z.HR.iloc[0]==80
+    assert pd.isna(z.HR.iloc[1])
+    assert pd.isna(z.O2Sat.iloc[1])
+    assert pd.isna(z.Temp.iloc[1])
