@@ -5,7 +5,7 @@
 2. Infer onset from first positive SepsisLabel hour + six hours.
 3. Define a forward six-hour onset window and remove post-onset hours.
 4. Create missingness indicators before patient-local forward fill (maximum six hours); no backward fill.
-5. Add six-hour change features for selected vital signs/labs only when the previous comparison is exactly six elapsed hours earlier.
+5. Add SpO2/FiO2 and SaO2/FiO2 oxygenation proxies (FiO2 is normalized to a fraction; no PaO2/PF ratio is constructed), plus six-hour changes for selected vital signs/labs only when the previous comparison is exactly six elapsed hours earlier.
 6. Split at patient level, fit median imputation on training only, and train LightGBM.
 7. Compare a scaled Logistic Regression baseline and a partial NEWS2-inspired score with thresholds selected on validation only; the latter omits consciousness/GCS and uses FiO2 as an imperfect oxygen-support proxy.
 8. Choose the LightGBM alert threshold on validation only; report held-out metrics with patient-cluster bootstrap confidence intervals, patient-hour alert burden, and alert episode starts (a missing-hour gap resets an episode).
