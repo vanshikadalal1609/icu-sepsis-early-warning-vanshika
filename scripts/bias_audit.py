@@ -74,11 +74,16 @@ def main():
     scored=pred.merge(demographics,on="Patient_ID",how="left",validate="many_to_one")
     scored["age_group"]=pd.cut(pd.to_numeric(scored.Age,errors="coerce"),
         bins=[-np.inf,40,60,75,np.inf],labels=["<40","40-60","60-75",">75"])
+    scored["icu_unit"]=np.select([
+      pd.to_numeric(scored.Unit1,errors="coerce").eq(1),
+      pd.to_numeric(scored.Unit2,errors="coerce").eq(1)],
+      ["MICU","SICU"],default="Other / unknown")
     report={"threshold":threshold,
       "interpretation":"Descriptive held-out subgroup metrics; not causal fairness evidence. Review sample sizes and missingness.",
-      "by_gender":{},"by_age_group":{},"by_unit1_flag":{},"by_unit2_flag":{}}
+      "by_gender":{},"by_age_group":{},"by_unit1_flag":{},"by_unit2_flag":{},"by_icu_unit":{}}
     for field,key in [("Gender","by_gender"),("age_group","by_age_group"),
-                      ("Unit1","by_unit1_flag"),("Unit2","by_unit2_flag")]:
+                      ("Unit1","by_unit1_flag"),("Unit2","by_unit2_flag"),
+                      ("icu_unit","by_icu_unit")]:
         for group,part in scored.groupby(field,dropna=False,observed=True):
             report[key][str(group)]=subgroup_metrics(part,threshold,a.bootstrap_reps)
     report["missing_demographics_patients"]=int(scored.loc[scored.Age.isna() | scored.Gender.isna(),"Patient_ID"].nunique())
@@ -89,7 +94,7 @@ def main():
       "Descriptive screening only; this is not causal fairness evidence or clinical validation.","",
       "Metrics are computed on held-out pre-onset patient-hours. Group sample sizes and prevalence should be reviewed before comparing rates.",""]
     for section,title in [("by_age_group","Age group"),("by_gender","Gender"),
-                          ("by_unit1_flag","Unit1 flag"),("by_unit2_flag","Unit2 flag")]:
+                          ("by_icu_unit","ICU unit")]:
         lines += [f"## {title}","","| Group | Patients | Patient-hours | Prevalence | AUROC (95% CI) | Sensitivity (95% CI) | PR-AUC | Specificity | Precision |",
                   "|---|---:|---:|---:|---:|---:|---:|---:|"]
         for group,values in report[section].items():
@@ -107,7 +112,7 @@ def main():
     # F13 — AUROC and sensitivity with patient-cluster 95% CIs by age, gender and unit flag.
     plot_rows=[]
     for section,title in [("by_age_group","Age"),("by_gender","Gender"),
-                          ("by_unit1_flag","Unit1"),("by_unit2_flag","Unit2")]:
+                          ("by_icu_unit","ICU unit")]:
         for group,values in report[section].items():
             ci=values["confidence_intervals"]
             plot_rows.append({"label":f"{title}: {group} (n={values['patients']})",
