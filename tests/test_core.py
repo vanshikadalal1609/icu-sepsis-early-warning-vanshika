@@ -86,6 +86,8 @@ def test_patient_detection_and_lead_time_metrics():
     assert result["septic_patients"]==1
     assert result["detected_septic_patients_by_onset"]==1
     assert result["median_lead_time_hours"]==pytest.approx(2.0)
+    assert result["six_hour_window_detected_patients"]==1
+    assert result["six_hour_window_median_lead_time_hours"]==pytest.approx(2.0)
     assert result["false_alert_share_of_all_alert_hours"]==pytest.approx(.5)
 
 def test_alert_burden_reports_never_septic_episode_share():
