@@ -3,6 +3,9 @@ CREATE MATERIALIZED VIEW IF NOT EXISTS analytics.mv_ward_triage AS
 SELECT rp.patient_id,rp.icu_los_hour,rp.model_version,rp.risk_probability,
        rp.alert_threshold,rp.driver_1,rp.driver_2,rp.driver_3,
        p.age,p.gender,s.unit1_flag,s.unit2_flag,
+       CASE WHEN s.unit1_flag=1 THEN 'MICU'
+            WHEN s.unit2_flag=1 THEN 'SICU'
+            ELSE 'Other / unknown' END AS icu_unit,
        v.hr,v.o2sat,v.temp,v.sbp,v.map,v.dbp,v.resp,v.fio2,
        l.lactate,l.creatinine,l.wbc,l.platelets,l.bilirubin_total,
        v.hr/NULLIF(v.sbp,0) AS shock_index,
