@@ -8,15 +8,19 @@ ORDER BY risk_probability DESC;
 SELECT patient_id, MAX(risk_probability) AS peak_risk
 FROM analytics.patient_hour_risk GROUP BY patient_id ORDER BY peak_risk DESC;
 
--- 3. Alert episode starts (first positive alert or transition from no alert).
-WITH a AS (
- SELECT *, LAG(risk_probability >= alert_threshold,1,FALSE)
-   OVER (PARTITION BY patient_id, model_version ORDER BY hour) AS was_alert
+-- 3. Alert episode starts. A missing-hour gap begins a new episode.
+WITH ordered AS (
+ SELECT patient_id, hour, model_version, risk_probability >= alert_threshold AS is_alert,
+        LAG(hour) OVER (PARTITION BY patient_id, model_version ORDER BY hour) AS prior_hour,
+        LAG(risk_probability >= alert_threshold,1,FALSE)
+          OVER (PARTITION BY patient_id, model_version ORDER BY hour) AS prior_alert
  FROM analytics.patient_hour_risk
+), episodes AS (
+ SELECT *, (is_alert AND (NOT prior_alert OR hour <> prior_hour + 1)) AS episode_start
+ FROM ordered
 )
 SELECT patient_id, COUNT(*) AS episode_starts
-FROM a
-WHERE risk_probability >= alert_threshold AND NOT was_alert
+FROM episodes WHERE episode_start
 GROUP BY patient_id ORDER BY episode_starts DESC;
 
 -- 4. Observed hourly alert burden by hour.
