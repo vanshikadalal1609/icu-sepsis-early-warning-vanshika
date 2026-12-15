@@ -18,23 +18,23 @@ The source CSV is deliberately excluded from GitHub. Place the authorized file a
 - Added scaled, class-weighted Logistic Regression and a clearly labelled partial NEWS2-inspired comparator. The latter is not validated NEWS2: GCS/consciousness is unavailable and FiO2 is only an oxygen-support proxy.
 - Added the official PhysioNet/CinC 2019 evaluator under its BSD-2-Clause license; full timelines are retained for official normalized utility while post-onset rows are excluded from classifier fitting and ordinary early-warning metrics.
 - Selected the recommended LightGBM threshold on validation by maximizing official normalized utility subject to at least 90% specificity; added 90% and 95% specificity test operating points.
-- Added patient-level detection rate, median lead time/IQR, never-septic episode share, and patient-cluster bootstrap confidence intervals for PR-AUC and official normalized utility across the model and baselines.
+- Added patient-level detection both by onset and inside the six-hour prediction window, six-hour lead-time median/IQR, never-septic episode share, and patient-cluster bootstrap confidence intervals for PR-AUC and official normalized utility across the model and baselines.
 - Added optional Optuna hyperparameter tuning with StratifiedGroupKFold restricted to training patients, fold-local imputation and negative downsampling.
 - Added chunked PostgreSQL staging loader, normalized clinical warehouse, held-out prediction loader and materialized BI views.
 - Added held-out age, gender and ICU-unit subgroup AUROC/sensitivity with patient-cluster 95% confidence intervals and F13 forest plot.
 - Implemented all PRD EDA figures F1–F6, held-out evaluation figures F7–F10, SHAP global/case-study figures F11–F12, and subgroup performance figure F13 (generated locally by the pipeline).
-- Rebuilt the Streamlit research console around alert-threshold and ICU-census-hour controls, full-ward triage, organ-system flags, patient bedside drill-down, dynamic alert burden, lead time and SHAP drivers.
+- Rebuilt the Streamlit research console around alert-threshold and ICU-census-hour controls, full-ward triage, organ-system flags, patient bedside drill-down, dynamic alert burden, six-hour-window lead time and SHAP drivers.
 - Expanded PostgreSQL schema to include all source measurements and made analytics views model-version aware.
 - Preserved the supplied ODbL license text and clarified that the original code license has not yet been selected.
 - Added one-command pipeline runner and CI syntax compilation.
 
 ## Important benchmark caveat
 
-The README and model card contain historical baseline metrics from an earlier code revision. They are explicitly marked as historical. Do not quote them as the latest model results until the updated pipeline has been run and the generated `artifacts/metrics.json` has been reviewed.
+The README and model card now contain fresh local reproduction metrics from the supplied CSV using the current sampling, feature, split and default model settings. These results are recorded in `reports/LOCAL_MODEL_REPRODUCTION.md`; they are not yet the final artifacts from the full repository pipeline. Re-run `bash scripts/run_pipeline.sh` and reconcile `artifacts/metrics.json` before calling the release benchmark final.
 
 ## Next work session — priority order
 
-1. Run `bash scripts/run_pipeline.sh` with the supplied CSV and inspect the fresh metrics.
+1. Run `bash scripts/run_pipeline.sh` with the supplied CSV and reconcile its metrics against `reports/LOCAL_MODEL_REPRODUCTION.md`.
 2. Run the new full-timeline official utility threshold search and verify the bootstrap point estimate matches the official evaluator on the real cohort.
 3. Resolve any runtime issues from full-data EDA, logistic baseline, partial NEWS2 proxy, bootstrap, subgroup audit, and local explanation steps.
 4. Replace historical baseline figures only with verified fresh metrics.
