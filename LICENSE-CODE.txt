@@ -1,0 +1,7 @@
+CODE LICENSE STATUS
+
+No open-source license has been selected for this repository's original code.
+
+Unless and until the copyright holder adds an explicit license, all rights in original project code are reserved by its author. This file does not apply to third-party dependencies, the dataset, or third-party materials. Do not assume that the dataset's ODbL applies to this code.
+
+Choose and add a code license before inviting reuse or accepting external contributions.
