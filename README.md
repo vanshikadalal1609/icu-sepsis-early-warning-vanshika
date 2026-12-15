@@ -50,6 +50,10 @@ pip install -e '.[dev]'
 Place the authorized combined training CSV at `data/raw/Dataset.csv` (the dataset is deliberately not committed).
 
 ```bash
+# Recommended: run training, EDA, subgroup audit, explanations and tests in sequence
+bash scripts/run_pipeline.sh
+
+# Or run individual stages:
 python scripts/train_and_score.py --data data/raw/Dataset.csv --output artifacts --patients 15000
 # Optional faster run without the logistic-regression benchmark:
 python scripts/train_and_score.py --data data/raw/Dataset.csv --output artifacts --patients 15000 --skip-logistic
