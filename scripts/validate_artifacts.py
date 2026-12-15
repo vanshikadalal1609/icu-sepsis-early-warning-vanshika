@@ -8,7 +8,7 @@ import pandas as pd
 
 
 REQUIRED_FIGURES = [
-    "F1_cohort_overview.png",
+    "F1_class_imbalance.png",
     "F2_pre_onset_trajectories.png",
     "F3_lab_missingness_heatmap.png",
     "F4_physiological_correlation.png",
@@ -34,7 +34,7 @@ def validate(artifacts: Path, figures: Path) -> list[str]:
         artifacts / "top_drivers.csv",
         artifacts / "shap_global.csv",
         artifacts / "shap_case_studies.json",
-        artifacts / "subgroup_metrics.json",
+        artifacts / "../reports/subgroup_audit.json",
     ]
     for path in required:
         if not path.is_file() or path.stat().st_size == 0:
