@@ -46,7 +46,7 @@ if test_metrics:
         ("Sensitivity","sensitivity","pct"),("Specificity","specificity","pct"),("Precision","precision","pct")]):
         value=test_metrics.get(key)
         col.metric(label,f"{value:.1%}" if value is not None else "n/a")
-    st.caption("Metrics are retrospective and depend on the fixed held-out cohort and validation-selected threshold.")
+    st.caption("Metrics are retrospective and use the validation-selected threshold. The sidebar threshold changes only the displayed flags; it does not recompute or retune reported test metrics.")
     ci=metrics.get("test_confidence_intervals",{}).get("intervals",{})
     if ci:
         def interval_text(name):
