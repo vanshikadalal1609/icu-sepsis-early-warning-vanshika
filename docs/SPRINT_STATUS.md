@@ -21,9 +21,9 @@ The source CSV is deliberately excluded from GitHub. Place the authorized file a
 - Added patient-level detection rate, median lead time/IQR, never-septic episode share, and patient-cluster bootstrap confidence intervals for PR-AUC and official normalized utility across the model and baselines.
 - Added optional Optuna hyperparameter tuning with StratifiedGroupKFold restricted to training patients, fold-local imputation and negative downsampling.
 - Added chunked PostgreSQL staging loader, normalized clinical warehouse, held-out prediction loader and materialized BI views.
-- Added held-out age/gender subgroup performance summaries.
-- Expanded EDA figures and dataset validation reporting.
-- Improved the Streamlit research console with cohort metrics, model comparisons, uncertainty intervals, risk trajectories, and top-driver drill-down.
+- Added held-out age, gender and ICU-unit subgroup AUROC/sensitivity with patient-cluster 95% confidence intervals and F13 forest plot.
+- Implemented all PRD EDA figures F1–F6, held-out evaluation figures F7–F10, SHAP global/case-study figures F11–F12, and subgroup performance figure F13 (generated locally by the pipeline).
+- Rebuilt the Streamlit research console around alert-threshold and ICU-census-hour controls, full-ward triage, organ-system flags, patient bedside drill-down, dynamic alert burden, lead time and SHAP drivers.
 - Expanded PostgreSQL schema to include all source measurements and made analytics views model-version aware.
 - Preserved the supplied ODbL license text and clarified that the original code license has not yet been selected.
 - Added one-command pipeline runner and CI syntax compilation.
@@ -38,7 +38,7 @@ The README and model card contain historical baseline metrics from an earlier co
 2. Run the new full-timeline official utility threshold search and verify the bootstrap point estimate matches the official evaluator on the real cohort.
 3. Resolve any runtime issues from full-data EDA, logistic baseline, partial NEWS2 proxy, bootstrap, subgroup audit, and local explanation steps.
 4. Replace historical baseline figures only with verified fresh metrics.
-5. Expand EDA/dashboard coverage toward the PRD F1–F13 figure set and organ-system views.
+5. Execute and review the generated PRD F1–F13 figures; verify dashboard filters, census replay and top-driver joins.
 6. Validate Optuna tuning runtime and review grouped-CV trial results; add out-of-fold threshold analysis and assess whether model/baseline confidence intervals separate.
 7. Validate PostgreSQL loading instructions, normalized clinical tables, materialized views and SQL queries against a running PostgreSQL instance.
 8. Review model card, safety limits, README, and final portfolio presentation.
