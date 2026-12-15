@@ -120,33 +120,43 @@ def patient_bootstrap_ci(y, probabilities, patient_ids, threshold, n_boot=100, s
             "replicates":int(n_boot),"patients":int(len(unique)),"intervals":intervals}
 
 def clinical_event_metrics(frame, probabilities, threshold):
-    """Patient-level detection and lead time using the inferred onset metadata."""
+    """Patient-level detection and lead time overall and within the six-hour prediction window."""
     z=frame[["Patient_ID","Hour","target","onset_hour"]].copy()
     z["alert"]=np.asarray(probabilities)>=threshold
+    if "post_onset" in frame:
+        z["alert"]=z.alert & ~frame.post_onset.to_numpy(dtype=bool)
     septic=z[z.onset_hour.notna()]
     never=z[z.onset_hour.isna()]
-    event_rows=septic[septic.Hour<septic.onset_hour]
-    detected=[]
-    for patient_id,rows in event_rows[event_rows.alert].groupby("Patient_ID",sort=False):
-        onset=float(rows.onset_hour.iloc[0])
-        first_alert=float(rows.Hour.min())
-        detected.append(onset-first_alert)
+    any_early=septic[septic.Hour<septic.onset_hour]
+    detected_any=any_early[any_early.alert]
+    first_any=detected_any.groupby("Patient_ID").Hour.min()
+    onset=septic.groupby("Patient_ID").onset_hour.first()
+    lead_any=(onset-first_any).dropna()
+    six_hour=septic[(septic.Hour<septic.onset_hour)&
+                    (septic.Hour>=septic.onset_hour-6)]
+    detected_window=six_hour[six_hour.alert]
+    first_window=detected_window.groupby("Patient_ID").Hour.min()
+    lead_window=(onset-first_window).dropna()
     septic_patients=int(septic.Patient_ID.nunique())
-    detected_patients=int(len(detected))
     total_alerts=int(z.alert.sum())
     never_alerts=int(never.alert.sum())
     never_patient_days=float(len(never)/24.0)
     return {
         "septic_patients":septic_patients,
-        "detected_septic_patients_by_onset":detected_patients,
-        "patient_level_detection_rate":float(detected_patients/max(septic_patients,1)),
-        "lead_time_patients":int(len(detected)),
-        "median_lead_time_hours":float(np.median(detected)) if detected else None,
-        "lead_time_iqr_hours":[float(np.percentile(detected,25)),float(np.percentile(detected,75))] if detected else None,
-        "mean_lead_time_hours":float(np.mean(detected)) if detected else None,
+        "detected_septic_patients_by_onset":int(len(lead_any)),
+        "patient_level_detection_rate":float(len(lead_any)/max(septic_patients,1)),
+        "lead_time_patients":int(len(lead_any)),
+        "median_lead_time_hours":float(np.median(lead_any)) if len(lead_any) else None,
+        "lead_time_iqr_hours":[float(np.percentile(lead_any,25)),float(np.percentile(lead_any,75))] if len(lead_any) else None,
+        "six_hour_window_detected_patients":int(len(lead_window)),
+        "six_hour_window_detection_rate":float(len(lead_window)/max(septic_patients,1)),
+        "six_hour_window_lead_time_patients":int(len(lead_window)),
+        "six_hour_window_median_lead_time_hours":float(np.median(lead_window)) if len(lead_window) else None,
+        "six_hour_window_lead_time_iqr_hours":[float(np.percentile(lead_window,25)),float(np.percentile(lead_window,75))] if len(lead_window) else None,
         "never_septic_patients":int(never.Patient_ID.nunique()),
         "alert_hours_in_never_septic_patients":never_alerts,
         "false_alert_share_of_all_alert_hours":float(never_alerts/max(total_alerts,1)),
         "false_alert_hours_per_100_never_septic_patient_days":float(100*never_alerts/max(never_patient_days,1e-9)),
         "all_alert_patient_hours":total_alerts
+    }
     }
