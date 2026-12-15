@@ -3,7 +3,7 @@ import pytest
 from sepsis_ews.cleaning import validate_frame, make_six_hour_target
 from sepsis_ews.features import engineer_features
 from sepsis_ews.splitting import split_patient_ids
-from sepsis_ews.evaluation import alert_burden, news2_proxy_score, patient_bootstrap_ci
+from sepsis_ews.evaluation import alert_burden, news2_proxy_score, patient_bootstrap_ci, clinical_event_metrics
 
 def test_validator_rejects_duplicate_patient_hour():
     d=pd.DataFrame({"Patient_ID":[1,1],"Hour":[0,0],"SepsisLabel":[0,0]})
@@ -70,3 +70,12 @@ def test_oxygenation_ratios_use_fio2_fraction():
     z=engineer_features(validate_frame(d))
     assert z.SpO2_FiO2_ratio.iloc[0]==pytest.approx(240.0)
     assert z.SaO2_FiO2_ratio.iloc[0]==pytest.approx(235.0)
+
+def test_patient_detection_and_lead_time_metrics():
+    d=pd.DataFrame({"Patient_ID":[1,1,2,2],"Hour":[8,9,0,1],
+      "target":[1,1,0,0],"onset_hour":[10,10,None,None]})
+    result=clinical_event_metrics(d,[.9,.1,.8,.1],.5)
+    assert result["septic_patients"]==1
+    assert result["detected_septic_patients_within_six_hour_window"]==1
+    assert result["median_lead_time_hours"]==pytest.approx(2.0)
+    assert result["false_alert_share_of_all_alert_hours"]==pytest.approx(.5)
