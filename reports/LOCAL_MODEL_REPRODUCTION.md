@@ -67,6 +67,6 @@ Thresholds below were selected on validation and evaluated on the held-out test 
 
 ## Interpretation and limitations
 
-The model demonstrates useful ranking signal over the partial NEWS2 proxy on this internal patient-level holdout, but the low precision and high share of alert episodes in never-septic patients remain substantial alarm-burden problems. The current model is an untuned LightGBM baseline; Optuna trials, final pipeline-generated artifacts, calibration review, SQL execution against PostgreSQL and a fresh full end-to-end run remain outstanding.
+The model demonstrates useful ranking signal over the partial NEWS2 proxy on this internal patient-level holdout, but the low precision and high share of alert episodes in never-septic patients remain substantial alarm-burden problems. Normalized utility is not quoted until the official scorer reconciliation is complete. The current model is an untuned LightGBM baseline; Optuna trials, final pipeline-generated artifacts, calibration review, SQL execution against PostgreSQL and a fresh full end-to-end run remain outstanding.
 
 This is a retrospective research result from a sampled public training cohort. There is no external hospital validation, prospective evaluation, clinician workflow study, or evidence supporting clinical use. Never use this model to diagnose, treat, trigger alarms, or prioritize real patients.
