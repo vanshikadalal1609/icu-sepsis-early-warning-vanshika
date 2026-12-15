@@ -68,6 +68,8 @@ Run `sql/01_schema.sql`, load approved de-identified data into the staging table
 
 ## Research and data attribution
 
+Contains information from the [PhysioNet/Computing in Cardiology Challenge 2019 dataset](https://physionet.org/content/challenge-2019/1.0.0/), made available under the Open Database License (ODbL) according to the license file supplied with this dataset. See `LICENSE-DATA.txt` for the supplied license text and obligations.
+
 Primary reference: Reyna et al., *Early Prediction of Sepsis from Clinical Data: the PhysioNet/Computing in Cardiology Challenge 2019* (2019). The paper describes the hourly cohort, Sepsis-3 label construction, and clinical-utility scoring that rewards timely predictions and penalizes false alarms. This project uses the public training data and cannot evaluate the sequestered third-hospital cohort.
 
 Data licensing and notices are retained separately in `LICENSE-DATA.txt`; the supplied ODbL text is preserved there, while the source CSV itself is excluded from Git. Original project code currently has no open-source license selected; see `LICENSE-CODE.txt` before reuse. Do not assume the code license applies to the dataset or vice versa. Respect ODbL attribution, share-alike, and derivative-database obligations where applicable.
