@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS analytics.patient_hour_risk (
   risk_probability REAL NOT NULL CHECK (risk_probability BETWEEN 0 AND 1),
   alert_threshold REAL NOT NULL CHECK (alert_threshold BETWEEN 0 AND 1),
   target SMALLINT CHECK (target IN (0,1)),
+  inferred_onset_hour SMALLINT, -- retrospective evaluation metadata; never a model input
   model_version TEXT NOT NULL,
   scored_at TIMESTAMPTZ DEFAULT now(),
   PRIMARY KEY (patient_id, hour, model_version)
