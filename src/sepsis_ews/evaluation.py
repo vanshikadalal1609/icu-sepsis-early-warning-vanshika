@@ -79,6 +79,8 @@ def news2_proxy_score(frame, minimum_components=4):
 
 def patient_bootstrap_ci(y, probabilities, patient_ids, threshold, n_boot=100, seed=42):
     """Percentile confidence intervals using patient-cluster bootstrap resampling."""
+    if n_boot < 1:
+        raise ValueError("n_boot must be at least 1")
     y=np.asarray(y,dtype=int)
     probabilities=np.asarray(probabilities,dtype=float)
     patient_ids=np.asarray(patient_ids)
