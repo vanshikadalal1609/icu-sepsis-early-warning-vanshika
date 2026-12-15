@@ -1,4 +1,5 @@
 import numpy as np
+import pandas as pd
 from sklearn.metrics import (average_precision_score,roc_auc_score,confusion_matrix,
                              brier_score_loss)
 
@@ -21,3 +22,18 @@ def threshold_for_specificity(y,p,target=.90):
         spec=np.sum(neg&~pred)/max(np.sum(neg),1)
         if spec>=target: feasible.append(float(t))
     return min(feasible) if feasible else 1.0
+
+def alert_burden(patient_ids, hours, probabilities, threshold):
+    """Count new alert episodes; a gap in hourly observations starts a new episode."""
+    z=pd.DataFrame({"Patient_ID":patient_ids,"Hour":hours,
+                    "alert":np.asarray(probabilities)>=threshold})
+    z=z.sort_values(["Patient_ID","Hour"],kind="mergesort")
+    grouped=z.groupby("Patient_ID",sort=False)
+    previous_alert=grouped.alert.shift(fill_value=False)
+    previous_hour=grouped.Hour.shift()
+    contiguous=(z.Hour-previous_hour)==1
+    starts=z.alert & (~previous_alert | ~contiguous)
+    monitored_patient_days=len(z)/24.0
+    return {"alert_episode_starts":int(starts.sum()),
+            "monitored_patient_days":float(monitored_patient_days),
+            "episodes_per_100_patient_days":float(100*starts.sum()/max(monitored_patient_days,1e-9))}
