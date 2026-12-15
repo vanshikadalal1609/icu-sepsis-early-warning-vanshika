@@ -3,7 +3,7 @@ import pytest
 from sepsis_ews.cleaning import validate_frame, make_six_hour_target
 from sepsis_ews.features import engineer_features
 from sepsis_ews.splitting import split_patient_ids
-from sepsis_ews.evaluation import alert_burden, news2_proxy_score
+from sepsis_ews.evaluation import alert_burden, news2_proxy_score, patient_bootstrap_ci
 
 def test_validator_rejects_duplicate_patient_hour():
     d=pd.DataFrame({"Patient_ID":[1,1],"Hour":[0,0],"SepsisLabel":[0,0]})
@@ -41,3 +41,12 @@ def test_partial_news2_proxy_scoring_and_missingness():
     assert score.iloc[0]==16
     assert observed.iloc[0]==6
     assert pd.isna(score.iloc[1])
+
+def test_patient_bootstrap_returns_cluster_intervals():
+    y=[0,1,0,0,1,0,0,1]
+    p=[.1,.8,.2,.3,.7,.4,.1,.9]
+    ids=[1,1,2,2,3,3,4,4]
+    result=patient_bootstrap_ci(y,p,ids,.5,n_boot=20,seed=7)
+    assert result["patients"]==4
+    assert result["replicates"]==20
+    assert result["intervals"]["pr_auc"]["lower_95"] <= result["intervals"]["pr_auc"]["upper_95"]
