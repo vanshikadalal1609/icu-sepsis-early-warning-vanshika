@@ -150,7 +150,7 @@ FROM classification c
 JOIN event_summary e USING(model_version,threshold);
 
 CREATE INDEX IF NOT EXISTS idx_mv_threshold_model
-  ON analytics.mv_threshold_performance(model_version,alert_threshold);
+  ON analytics.mv_threshold_performance(model_version,threshold);
 
 CREATE MATERIALIZED VIEW IF NOT EXISTS analytics.mv_hourly_census AS
 SELECT model_version,icu_los_hour,COUNT(DISTINCT patient_id) AS patients,
