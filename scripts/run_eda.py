@@ -73,7 +73,9 @@ def main():
         units=df.groupby("Patient_ID")[unit_cols+["SepsisLabel"]].first()
         unit_rates={}
         for col in unit_cols:
-            unit_rates[col]=units.groupby(col,dropna=False).SepsisLabel.agg(["count","mean"]).to_dict("index")
+            grouped=units.groupby(col,dropna=False).SepsisLabel.agg(["count","mean"]).to_dict("index")
+            unit_rates[col]={str(level):{"count":int(row["count"]),"mean":float(row["mean"])}
+                             for level,row in grouped.items()}
         summary["sepsis_prevalence_by_unit_flag"]=unit_rates
         (out.parent/"eda_summary.json").write_text(json.dumps(summary,indent=2,default=float))
         rates=[]
