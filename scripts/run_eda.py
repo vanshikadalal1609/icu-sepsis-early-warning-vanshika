@@ -11,7 +11,7 @@ sys.path.insert(0,str(ROOT/"src"))
 from sepsis_ews.cleaning import validate_frame, make_six_hour_target, PHYSIOLOGICAL_RANGES
 
 VITALS=["HR","MAP","Resp","Temp","O2Sat","Lactate"]
-LABS=["BaseExcess","HCO3","AST","BUN","Alkalinephos","Calcium","Chloride",
+LABS=["BaseExcess","HCO3","FiO2","pH","PaCO2","SaO2","AST","BUN","Alkalinephos","Calcium","Chloride",
       "Creatinine","Bilirubin_direct","Glucose","Lactate","Magnesium",
       "Phosphate","Potassium","Bilirubin_total","TroponinI","Hct","Hgb",
       "PTT","WBC","Fibrinogen","Platelets"]
@@ -141,7 +141,7 @@ def main():
     unit=labeled.copy()
     if "Unit1" in unit and "Unit2" in unit:
       unit["unit_group"]=np.select([unit.Unit1.eq(1),unit.Unit2.eq(1)],
-        ["Unit1 flag = 1","Unit2 flag = 1"],default="Other / unknown")
+        ["MICU (Unit1=1)","SICU (Unit2=1)"],default="Other / unknown")
     else: unit["unit_group"]="All patients"
     unit=unit[unit.Hour.between(0,72)]
     pivot=unit.pivot_table(index="unit_group",columns="Hour",values="SepsisLabel",aggfunc="mean")
