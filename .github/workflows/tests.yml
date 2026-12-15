@@ -25,7 +25,8 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: pytest -q
       - run: python -m compileall -q src scripts dashboard
-      - run: ruff check dashboard/app.py --select F821
+      - name: Check undefined names across project code and tests
+        run: ruff check src scripts dashboard tests --select F821
       - run: bash -n scripts/run_pipeline.sh
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
