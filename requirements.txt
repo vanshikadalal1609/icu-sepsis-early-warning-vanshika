@@ -11,3 +11,4 @@ plotly>=5.18
 sqlalchemy>=2.0
 psycopg[binary]>=3.1
 pytest>=7.4
+optuna>=4.1
