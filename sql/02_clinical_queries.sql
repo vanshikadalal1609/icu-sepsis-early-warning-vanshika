@@ -19,9 +19,9 @@ WITH ordered AS (
  SELECT *, (is_alert AND (NOT prior_alert OR hour <> prior_hour + 1)) AS episode_start
  FROM ordered
 )
-SELECT patient_id, COUNT(*) AS episode_starts
+SELECT patient_id, model_version, COUNT(*) AS episode_starts
 FROM episodes WHERE episode_start
-GROUP BY patient_id ORDER BY episode_starts DESC;
+GROUP BY patient_id, model_version ORDER BY episode_starts DESC;
 
 -- 4. Observed hourly alert burden by hour.
 SELECT hour, COUNT(*) FILTER (WHERE risk_probability >= alert_threshold) AS alert_patient_hours
@@ -34,8 +34,19 @@ SELECT width_bucket(risk_probability,0,1,10) AS risk_decile,
 FROM analytics.patient_hour_risk WHERE target IS NOT NULL
 GROUP BY risk_decile ORDER BY risk_decile;
 
--- 6. Threshold tradeoff from stored scores/labels.
-SELECT alert_threshold, COUNT(*) FILTER (WHERE risk_probability >= alert_threshold) AS flagged_rows,
-       AVG(target::numeric) AS prevalence
-FROM analytics.patient_hour_risk WHERE target IS NOT NULL
-GROUP BY alert_threshold ORDER BY alert_threshold;
+-- 6. Retrospective threshold tradeoff grid (evaluation only; never use test rows to select a production threshold).
+WITH thresholds AS (
+  SELECT generate_series(0.01,0.99,0.01)::REAL AS threshold
+), scored AS (
+  SELECT t.threshold, r.target, (r.risk_probability >= t.threshold) AS flagged
+  FROM analytics.patient_hour_risk r CROSS JOIN thresholds t
+  WHERE r.target IS NOT NULL
+)
+SELECT threshold,
+       COUNT(*) FILTER (WHERE flagged) AS flagged_patient_hours,
+       COUNT(*) FILTER (WHERE flagged AND target=1) AS true_positive_hours,
+       COUNT(*) FILTER (WHERE flagged AND target=0) AS false_positive_hours,
+       COUNT(*) FILTER (WHERE NOT flagged AND target=0) AS true_negative_hours,
+       COUNT(*) FILTER (WHERE NOT flagged AND target=1) AS false_negative_hours,
+       AVG(target::numeric) AS event_prevalence
+FROM scored GROUP BY threshold ORDER BY threshold;
