@@ -6,27 +6,26 @@ This repository contains a reproducible research prototype using the public Phys
 
 ## Fresh local model reproduction — default untuned LightGBM
 
-A fresh local reproduction was run on the uploaded CSV using the repository's seeded 15,000-patient sample, patient-level 10,500 / 2,250 / 2,250 split, 250,000-row training cap, 125 engineered predictors and default LightGBM settings (early stopping at iteration 252). The recommended threshold was selected on validation only by maximizing official PhysioNet normalized utility subject to at least 90% specificity. The full reproduction and uncertainty results are documented in [LOCAL_MODEL_REPRODUCTION.md](reports/LOCAL_MODEL_REPRODUCTION.md).
+A fresh local reproduction was run on the uploaded CSV using the repository's seeded 15,000-patient sample, patient-level 10,500 / 2,250 / 2,250 split, 250,000-row training cap, 125 engineered predictors and default LightGBM settings (early stopping at iteration 252). The full reproduction is documented in [LOCAL_MODEL_REPRODUCTION.md](reports/LOCAL_MODEL_REPRODUCTION.md).
 
-| Held-out metric | Result |
+| Threshold-independent held-out metric | Result |
 |---|---:|
 | PR-AUC | **0.0747** |
 | Patient-bootstrap PR-AUC 95% CI | 0.0606–0.1013 |
 | ROC-AUC | **0.8437** |
-| Sensitivity | **44.3%** |
-| Specificity | **94.6%** |
-| Precision | **8.8%** |
 | Brier score | **0.0114** |
-| Official normalized utility | Pending exact official-score reconciliation |
-| Official utility patient-bootstrap 95% CI | Pending exact official-score reconciliation |
-| Six-hour-window patient detection | **60.7% (99 / 163)** |
-| Median six-hour-window lead time | **6.0 h (IQR 5.0–6.0; n=99)** |
-| Alert episodes / 100 full monitored patient-days | **28.2** |
-| Episodes in never-septic patients | **61.7%** |
 
-The model's point estimates exceed both the Logistic Regression and partial NEWS2-inspired baselines on PR-AUC. Official normalized utility and its confidence interval are temporarily withheld pending exact reconciliation against the vendored PhysioNet scorer. The partial NEWS2-inspired score is not the validated NEWS2 instrument.
+| Baseline PR-AUC comparison | PR-AUC | Patient-bootstrap 95% CI |
+|---|---:|---:|
+| LightGBM | **0.0747** | 0.0606–0.1013 |
+| Logistic Regression | 0.0513 | 0.0425–0.0621 |
+| Partial NEWS2-inspired proxy | 0.0244 | 0.0201–0.0325 |
 
-**Reproduction caveat:** this is a fresh local reproduction of the committed sampling, feature, split and model settings, not yet the final output of the repository's complete end-to-end runner. Run `bash scripts/run_pipeline.sh` to regenerate the official artifacts, figures and final benchmark. The model is still low precision and generates a substantial share of alert episodes in never-septic patients. This remains a research-only result on an internal holdout; no external-hospital or prospective evaluation has been performed.
+LightGBM has the highest PR-AUC point estimate. Its 95% PR-AUC interval does not overlap the partial NEWS2 proxy interval, but overlaps the Logistic Regression interval. The partial NEWS2-inspired score is not the validated NEWS2 instrument.
+
+**Threshold-dependent metrics and normalized utility are pending an exact end-to-end rerun against the vendored official PhysioNet evaluator.** The committed pipeline selects thresholds on validation only; do not quote a recommended threshold, sensitivity, precision, lead time or alert burden from this local reproduction until `artifacts/metrics.json` has been regenerated and reviewed.
+
+**Reproduction caveat:** this is a fresh local reproduction of the committed sampling, feature, split and model settings, not yet the final output of the repository's complete end-to-end runner. Run `bash scripts/run_pipeline.sh` to regenerate the official artifacts, figures and final benchmark. This remains a research-only result on an internal holdout; no external-hospital or prospective evaluation has been performed.
 
 ## Target definition and leakage controls
 
