@@ -20,7 +20,8 @@ if not pred_path.exists():
     st.info("Run scripts/train_and_score.py first. Held-out predictions will appear here.")
     st.stop()
 
-d=pd.read_csv(pred_path)
+d_full=pd.read_csv(pred_path)
+d=d_full[~d_full.post_onset.astype(bool)].copy() if "post_onset" in d_full else d_full.copy()
 if d.empty:
     st.error("The prediction file is empty. Re-run model training.")
     st.stop()
@@ -41,14 +42,17 @@ c2.metric("Patients at selected LOS hour",f"{now.Patient_ID.nunique():,}")
 c3.metric("Flagged at selected LOS hour",f"{int(now.alert.sum()):,}")
 c4.metric("Mean predicted risk",f"{now.risk_probability.mean():.1%}" if len(now) else "n/a")
 
-st.subheader("Model performance — held-out cohort")
+st.subheader("Model performance — held-out pre-onset patient-hours")
 test_metrics=metrics.get("test",{})
 if test_metrics:
-    cols=st.columns(5)
-    for col,(label,key,fmt) in zip(cols,[("PR-AUC","pr_auc","pct"),("ROC-AUC","roc_auc","pct"),
-        ("Sensitivity","sensitivity","pct"),("Specificity","specificity","pct"),("Precision","precision","pct")]):
-        value=test_metrics.get(key)
-        col.metric(label,f"{value:.1%}" if value is not None else "n/a")
+    cols=st.columns(6)
+    official_utility=metrics.get("official_test_metrics",{}).get("normalized_utility")
+    metric_items=[("PR-AUC","pr_auc"),("ROC-AUC","roc_auc"),("Sensitivity","sensitivity"),
+        ("Specificity","specificity"),("Precision","precision"),("Official utility","official_utility")]
+    for col,(label,key) in zip(cols,metric_items):
+        value=official_utility if key=="official_utility" else test_metrics.get(key)
+        display=f"{value:.3f}" if key=="official_utility" and value is not None else (f"{value:.1%}" if value is not None else "n/a")
+        col.metric(label,display)
     st.caption("Metrics are retrospective and use the validation-selected threshold. The sidebar threshold changes only the displayed flags; it does not recompute or retune reported test metrics.")
     ci=metrics.get("test_confidence_intervals",{}).get("intervals",{})
     if ci:
@@ -136,8 +140,9 @@ if event:
     e1,e2,e3,e4=st.columns(4)
     e1.metric("Septic-patient detection rate",f"{event.get('patient_level_detection_rate',0):.1%}")
     lead=event.get("median_lead_time_hours")
-    e2.metric("Median lead time",f"{lead:.1f} h" if lead is not None else "n/a")
+    iqr=event.get("lead_time_iqr_hours")
+    e2.metric("Median lead time",f"{lead:.1f} h" if lead is not None else "n/a", delta=(f"IQR {iqr[0]:.1f}–{iqr[1]:.1f} h" if iqr else None))
     e3.metric("False-alert share",f"{event.get('false_alert_share_of_all_alert_hours',0):.1%}")
     e4.metric("False alert hours / 100 never-septic patient-days",
               f"{event.get('false_alert_hours_per_100_never_septic_patient_days',0):.1f}")
-    st.caption("Lead time is calculated from the first alert within the six-hour target window to the inferred onset. Never-septic false alerts are counted by patient-hour.")
+    st.caption("Detection is an alert at or before inferred onset. Lead time is onset minus first alert. Ordinary ML metrics use pre-onset rows; official normalized utility uses complete patient timelines.")
