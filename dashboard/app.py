@@ -36,7 +36,7 @@ threshold=threshold_pct/100
 hour=st.sidebar.slider("Census hour",1,72,24,1)
 unit_choice=st.sidebar.selectbox("ICU unit",["All","MICU","SICU","Other / unknown"])
 age_choice=st.sidebar.selectbox("Age band",["All","<40","40–60","60–75",">75","Unknown"])
-gender_choice=st.sidebar.selectbox("Gender code",["All","0","1","Unknown"])
+gender_choice=st.sidebar.selectbox("Gender code",["All","Female","Male","Unknown"])
 
 # Keep all held-out hours for a full ward census; only pre-onset rows are alert-eligible.
 d_full["post_onset"]=d_full.post_onset.astype(bool)
@@ -48,8 +48,10 @@ d_full["unit_group"]=np.select([
   pd.to_numeric(d_full.get("Unit1"),errors="coerce").eq(1),
   pd.to_numeric(d_full.get("Unit2"),errors="coerce").eq(1)],
   ["MICU","SICU"],default="Other / unknown")
-d_full["gender_group"]=pd.to_numeric(d_full.get("Gender"),errors="coerce").astype("Int64").astype(str)
-d_full.loc[d_full.gender_group.eq("<NA>"),"gender_group"]="Unknown"
+d_full["gender_group"]=np.select([
+  pd.to_numeric(d_full.get("Gender"),errors="coerce").eq(0),
+  pd.to_numeric(d_full.get("Gender"),errors="coerce").eq(1)],
+  ["Female","Male"],default="Unknown")
 d=d_full[d_full.Hour.eq(hour)].copy()
 if unit_choice!="All": d=d[d.unit_group.eq(unit_choice)]
 if age_choice!="All":
