@@ -81,12 +81,13 @@ onsets=septic_rows.groupby("Patient_ID").onset_hour.first()
 lead=(onsets-first_alert).dropna()
 detection=len(lead)/max(septic_patients,1)
 high=int(d.alert.sum())
-c1,c2,c3,c4,c5=st.columns(5)
+c1,c2,c3,c4,c5,c6=st.columns(6)
 c1.metric("Patients in ICU at census hour",f"{d.Patient_ID.nunique():,}")
 c2.metric("High-risk eligible beds",f"{high:,}")
 c3.metric("Median lead time",f"{lead.median():.1f} h" if len(lead) else "n/a")
 c4.metric("Alert episodes / 100 patient-days",f"{100*episodes/max(monitored_days,1e-9):.1f}")
 c5.metric("Episodes in never-septic patients",f"{100*never_episodes/max(episodes,1):.1f}%")
+c6.metric("Septic patients warned by onset",f"{detection:.1%}")
 st.caption(f"Threshold {threshold_pct}% · ICU census hour {hour} · {d.Patient_ID.nunique():,} patients in this filtered view. Only pre-onset rows are eligible for early-warning alerts.")
 
 st.subheader("Ward triage board")
@@ -199,7 +200,8 @@ available=[("F7 — ROC / precision-recall","F7_roc_precision_recall.png"),
  ("F9 — Threshold trade-off","F9_threshold_tradeoff.png"),
  ("F10 — Lead time","F10_lead_time_distribution.png"),
  ("F11 — Global SHAP","F11_shap_global.png"),
- ("F12 — SHAP case studies","F12_shap_patient_cases.png")]
+ ("F12 — SHAP case studies","F12_shap_patient_cases.png"),
+ ("F13 — Subgroup performance","F13_subgroup_performance.png")]
 with st.expander("PRD model evidence figures"):
     for label,filename in available:
         path=figures/filename
