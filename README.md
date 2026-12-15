@@ -51,6 +51,8 @@ Place the authorized combined training CSV at `data/raw/Dataset.csv` (the datase
 
 ```bash
 python scripts/train_and_score.py --data data/raw/Dataset.csv --output artifacts --patients 15000
+# Optional faster run without the logistic-regression benchmark:
+python scripts/train_and_score.py --data data/raw/Dataset.csv --output artifacts --patients 15000 --skip-logistic
 python scripts/run_eda.py --data data/raw/Dataset.csv
 python scripts/bias_audit.py --data data/raw/Dataset.csv
 python scripts/explain_model.py --data data/raw/Dataset.csv --artifacts artifacts
