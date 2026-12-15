@@ -67,6 +67,10 @@ SELECT model_version,
          WHERE inferred_onset_hour IS NOT NULL
            AND first_alert_in_six_hour_window IS NOT NULL
        ) AS detected_septic_patients,
+       COUNT(*) FILTER (
+         WHERE inferred_onset_hour IS NOT NULL
+           AND first_alert_in_six_hour_window IS NOT NULL
+       )::numeric / NULLIF(COUNT(*) FILTER (WHERE inferred_onset_hour IS NOT NULL),0) AS patient_detection_rate,
        AVG((inferred_onset_hour-first_alert_in_six_hour_window)::numeric) FILTER (
          WHERE first_alert_in_six_hour_window IS NOT NULL
        ) AS mean_lead_time_hours
