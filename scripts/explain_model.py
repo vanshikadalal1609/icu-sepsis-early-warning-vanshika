@@ -14,11 +14,17 @@ def main():
     bundle=joblib.load(Path(a.artifacts)/'model.joblib')
     model, imputer, features=bundle['model'],bundle['imputer'],bundle['features']
     pred=pd.read_csv(a.predictions).head(a.rows)
-    raw=pd.read_csv(a.data,low_memory=False)
-    raw=raw.merge(pred[['Patient_ID','Hour']],on=['Patient_ID','Hour'],how='inner')
+    # Reconstruct complete trajectories for selected patients before deriving onset and features.
+    wanted=set(pred.Patient_ID.unique())
+    chunks=[]
+    for chunk in pd.read_csv(a.data,chunksize=100000,low_memory=False):
+        part=chunk[chunk.Patient_ID.isin(wanted)]
+        if len(part): chunks.append(part)
+    raw=pd.concat(chunks,ignore_index=True)
     from sepsis_ews.cleaning import validate_frame, make_six_hour_target
     from sepsis_ews.features import engineer_features
     x=engineer_features(make_six_hour_target(validate_frame(raw)))
+    x=x.merge(pred[['Patient_ID','Hour']],on=['Patient_ID','Hour'],how='inner')
     X=imputer.transform(x[features])
     contrib=model.booster_.predict(X,pred_contrib=True)[:,:-1]
     names=np.asarray(features)
