@@ -6,7 +6,7 @@ This repository contains a reproducible research prototype using the public Phys
 
 ## Measured baseline results
 
-The uploaded CSV contains **1,552,210 hourly rows from 40,336 patients**; **2,932 patients** have at least one positive `SepsisLabel`. For a laptop-scale experiment, a seeded, stratified sample of 15,000 patients was split by patient into 10,500 train, 2,250 validation, and 2,250 test patients. Training-only negative downsampling was used. The threshold was selected on validation to target 90% specificity, then frozen for test.
+The uploaded CSV contains **1,552,210 hourly rows from 40,336 patients**; **2,932 patients** have at least one positive `SepsisLabel`. For a laptop-scale experiment, a seeded, stratified sample of 15,000 patients was split by patient into 10,500 train, 2,250 validation, and 2,250 test patients. Training-only negative downsampling was used. The latest pipeline selects the LightGBM operating threshold on validation by maximizing the official PhysioNet normalized utility subject to at least 90% specificity. It also reports separate 90% and 95% specificity operating points. The historical table below predates the current full-timeline utility pipeline.
 
 | Held-out metric | Result |
 |---|---:|
@@ -22,20 +22,34 @@ These are measured results from the previously completed baseline run, not targe
 
 ## Target definition and leakage controls
 
-PhysioNet `SepsisLabel=1` begins six hours before the annotated onset. We infer onset as the first positive-label hour plus six. A row is positive when onset is after the current hour and no more than six hours ahead; rows at or after inferred onset are excluded. This is a six-hour event-window task, **not** an exact reproduction of the original challenge's 6–12-hour scoring task.
+PhysioNet `SepsisLabel=1` begins six hours before the annotated onset. We infer onset as the first positive-label hour plus six. A row is positive when inferred onset is after the current hour and no more than six hours ahead. The classifier is fitted and ordinary early-warning metrics are calculated on pre-onset rows only. Complete validation and test timelines, including at/after-onset hours, are retained separately and scored with the official PhysioNet/CinC 2019 evaluator for normalized utility. This six-hour classifier target is not identical to the original challenge label, but the official utility is applied to full patient timelines.
 
-Patients are split before model fitting. Forward fill is within patient only, limited to six rows, and never backfills. Missingness indicators are created before imputation. SpO2/FiO2 and SaO2/FiO2 oxygenation proxies, shock index, pulse pressure, partial qSOFA/SIRS proxies, organ-system flags, six-hour rolling means/standard deviations, and lactate clearance are engineered; no PaO2/PF ratio is constructed. Six-hour deltas are emitted only when the comparison row is exactly six elapsed hours earlier (not merely six records earlier). Alert episodes restart after a gap in hourly observations; monitored patient-days use observed patient-hours. The median imputer is fitted on train only. Validation and test rows are not downsampled. The inferred onset hour is retained only as evaluation metadata and explicitly excluded from the predictor matrix. Patient-level detection rate, lead time, and never-septic false-alert share are calculated on held-out rows. The alert threshold is selected on validation only. `Patient_ID` and `Hour` are metadata, never predictors.
+Patients are split before model fitting. Forward fill is within patient only, limited to six rows, and never backfills. Missingness indicators are created before imputation. SpO2/FiO2 and SaO2/FiO2 oxygenation proxies, shock index, pulse pressure, partial qSOFA/SIRS proxies, organ-system flags, six-hour rolling means/standard deviations, and lactate clearance are engineered; no PaO2/PF ratio is constructed. Six-hour deltas are emitted only when the comparison row is exactly six elapsed hours earlier (not merely six records earlier). Alert episodes restart after a gap in hourly observations; monitored patient-days use observed patient-hours. The median imputer is fitted on train only. Validation and test rows are not downsampled. The inferred onset hour is retained only as evaluation metadata and explicitly excluded from the predictor matrix. Patient-level detection rate, median lead time/IQR, and never-septic false-alert episode share are calculated on held-out patients. Patient-cluster bootstrap 95% confidence intervals are reported for PR-AUC and official normalized utility. `Patient_ID` and `Hour` are metadata, never predictors.
 
 ## Repository map
 
 - `src/sepsis_ews/` — reusable validation, feature, split, model, evaluation, and explanation modules.
 - `scripts/train_and_score.py` — seeded cohort sampling and LightGBM training/evaluation.
 - `scripts/run_eda.py` — cohort profile and reproducible figures.
-- `scripts/bias_audit.py` — descriptive age/sex subgroup audit.
+- `scripts/bias_audit.py` — descriptive age, gender and ICU-unit-flag subgroup audit.
+- `scripts/load_postgres.py` — chunked CSV loader and normalized PostgreSQL warehouse reconciliation.
+- `scripts/vendor/evaluate_sepsis_score.py` — official PhysioNet/CinC 2019 evaluator (BSD-2-Clause).
 - `dashboard/app.py` — Streamlit retrospective risk console with calibration, precision-recall, subgroup and patient-driver diagnostics.
 - `sql/` — PostgreSQL staging/analytics schema, six example queries, materialized views.
 - `docs/MODEL_CARD.md` and `docs/TECHNICAL_NOTES.md` — use restrictions, methodology, limitations.
 - `reports/` — EDA summary and subgroup audit artifacts.
+
+## PostgreSQL warehouse
+
+The loader streams the source CSV in chunks; it does not load the full file into memory.
+
+```bash
+createdb icu_warehouse
+export DATABASE_URL="postgresql://YOUR_USER:YOUR_PASSWORD@localhost:5432/icu_warehouse"
+python scripts/load_postgres.py --data data/raw/Dataset.csv --chunk-size 100000
+```
+
+It creates the staging and normalized schemas, truncates only the staging table before reload, copies validated chunks, populates `clinical.patients`, `clinical.icu_stays`, `clinical.hourly_vitals` and `clinical.hourly_labs`, then checks staging-to-clinical row reconciliation. Keep database credentials out of GitHub.
 
 ## Run on macOS / VS Code
 
