@@ -17,46 +17,31 @@
 | LightGBM best iteration | 252 |
 | Bootstrap replicates | 200 patient-cluster resamples |
 
-The classifier is trained only on pre-onset patient-hours. Full held-out patient timelines are retained for the official PhysioNet/CinC 2019 utility evaluator. The operating threshold is selected from a 0.05–0.95 validation grid by maximizing normalized utility subject to at least 90% validation specificity.
+The classifier is trained only on pre-onset patient-hours. Full held-out patient timelines are retained for the official PhysioNet/CinC 2019 utility evaluator. The classifier is trained only on pre-onset patient-hours. Full held-out patient timelines are retained for the official PhysioNet/CinC 2019 utility evaluator. PR-AUC, AUROC and Brier score below are threshold-independent. Threshold-dependent clinical metrics and normalized utility are withheld until the exact vendored scorer is rerun end-to-end.
 
-## Recommended LightGBM operating point
+## Threshold-independent held-out ranking results
 
 | Metric | Held-out result |
 |---|---:|
-| Validation-selected threshold | 0.05 |
 | PR-AUC | **0.0747** |
 | PR-AUC patient-bootstrap 95% CI | 0.0606–0.1013 |
 | AUROC | **0.8437** |
-| Sensitivity | **44.3%** |
-| Specificity | **94.6%** |
-| Precision | **8.8%** |
 | Brier score | 0.0114 |
-| Official normalized utility | Pending official-score reconciliation |
-| Official utility patient-bootstrap 95% CI | Pending official-score reconciliation |
 
-### Clinical operating characteristics
+## Baseline comparison — threshold-independent
 
-- Six-hour-window detection: **99 / 163 septic patients (60.7%)**.
-- Median lead time among six-hour-window detections: **6.0 hours** (IQR **5.0–6.0**, n=99).
-- Alert episode starts: **990**.
-- Alert episodes per 100 full monitored patient-days: **28.2**.
-- Alert episodes in never-septic patients: **61.7%**.
-
-Only pre-onset hours can start an early-warning alert. The patient-day denominator includes the complete observed ICU stay. This prevents post-onset alerts from inflating early-warning episode counts while preserving the full monitored exposure.
-
-## Baseline comparison
-
-| Model | PR-AUC | PR-AUC 95% CI | Official normalized utility | Utility 95% CI |
-|---|---:|---:|---:|---:|
-| LightGBM | **0.0747** | 0.0606–0.1013 | **0.3775** | 0.3252–0.4404 |
-| Logistic Regression | 0.0513 | 0.0425–0.0621 | 0.3200 | 0.2629–0.3793 |
-| Partial NEWS2-inspired proxy | 0.0244 | 0.0201–0.0325 | 0.1109 | 0.0682–0.1533 |
+| Model | PR-AUC | Patient-bootstrap 95% CI |
+|---|---:|---:|
+| LightGBM | **0.0747** | 0.0606–0.1013 |
+| Logistic Regression | 0.0513 | 0.0425–0.0621 |
+| Partial NEWS2-inspired proxy | 0.0244 | 0.0201–0.0325 |
 
 The partial NEWS2-inspired comparator is not the validated NEWS2 instrument: consciousness/GCS is unavailable, and FiO2 is only an oxygen-support proxy. Its patient-hour coverage on the held-out pre-onset cohort was 96.7%.
 
-The LightGBM point estimates exceed both baselines. Its 95% intervals do not overlap the partial NEWS2 proxy intervals for either PR-AUC or PhysioNet normalized utility. The LightGBM and Logistic Regression intervals overlap, so the evidence does not establish a statistically clear separation between those two models.
+LightGBM has the highest PR-AUC point estimate. Its 95% PR-AUC interval does not overlap the partial NEWS2 proxy interval, but overlaps the Logistic Regression interval; this does not establish a statistically clear separation from Logistic Regression.
 
-## Sensitivity at fixed-specificity operating points
+
+## Sensitivity at fixed-specificity operating points (validation-selected specificity thresholds)
 
 Thresholds below were selected on validation and evaluated on the held-out test patients.
 
@@ -67,6 +52,6 @@ Thresholds below were selected on validation and evaluated on the held-out test 
 
 ## Interpretation and limitations
 
-The model demonstrates useful ranking signal over the partial NEWS2 proxy on this internal patient-level holdout, but the low precision and high share of alert episodes in never-septic patients remain substantial alarm-burden problems. Normalized utility is not quoted until the official scorer reconciliation is complete. The current model is an untuned LightGBM baseline; Optuna trials, final pipeline-generated artifacts, calibration review, SQL execution against PostgreSQL and a fresh full end-to-end run remain outstanding.
+The model demonstrates useful ranking signal over the partial NEWS2 proxy on this internal patient-level holdout. Threshold-dependent clinical metrics, alert burden and normalized utility are not quoted until the exact official scorer is rerun end-to-end. The current model is an untuned LightGBM baseline; Optuna trials, final pipeline-generated artifacts, calibration review, SQL execution against PostgreSQL and a fresh full end-to-end run remain outstanding.
 
 This is a retrospective research result from a sampled public training cohort. There is no external hospital validation, prospective evaluation, clinician workflow study, or evidence supporting clinical use. Never use this model to diagnose, treat, trigger alarms, or prioritize real patients.
