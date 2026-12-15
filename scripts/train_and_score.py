@@ -259,6 +259,8 @@ def main():
     dashboard_fields=[c for c in dashboard_fields if c in test_all]
     pred=test_all[["Patient_ID","Hour","SepsisLabel","target","onset_hour","post_onset"]+dashboard_fields].copy()
     pred["risk_probability"]=pte_full
+    pred["news2_proxy_score"]=news_test_full.to_numpy()
+    pred["news2_proxy_components_observed"]=news_test_full_components.to_numpy()
     pred["alert_threshold"]=threshold
     pred["model_version"]="lightgbm_v1"
     pred.to_csv(out/"test_predictions.csv",index=False)
