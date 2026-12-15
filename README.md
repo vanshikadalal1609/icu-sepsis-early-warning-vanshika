@@ -17,8 +17,8 @@ A fresh local reproduction was run on the uploaded CSV using the repository's se
 | Specificity | **94.6%** |
 | Precision | **8.8%** |
 | Brier score | **0.0114** |
-| Official normalized utility | **0.3775** |
-| Official utility patient-bootstrap 95% CI | 0.3252–0.4404 |
+| Official normalized utility | Pending exact official-score reconciliation |
+| Official utility patient-bootstrap 95% CI | Pending exact official-score reconciliation |
 | Six-hour-window patient detection | **60.7% (99 / 163)** |
 | Median six-hour-window lead time | **6.0 h (IQR 5.0–6.0; n=99)** |
 | Alert episodes / 100 full monitored patient-days | **28.2** |
