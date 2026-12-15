@@ -109,7 +109,7 @@ def main():
     lines += [f"Patients with missing age or gender: {report['missing_demographics_patients']}",""]
     md_path=Path(a.markdown_output); md_path.parent.mkdir(parents=True,exist_ok=True)
     md_path.write_text("\n".join(lines))
-    # F13 — AUROC and sensitivity with patient-cluster 95% CIs by age, gender and unit flag.
+    # F13 — AUROC and sensitivity with patient-cluster 95% CIs by age, gender and ICU unit.
     plot_rows=[]
     for section,title in [("by_age_group","Age"),("by_gender","Gender"),
                           ("by_icu_unit","ICU unit")]:
