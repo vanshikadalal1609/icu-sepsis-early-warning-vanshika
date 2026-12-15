@@ -110,8 +110,7 @@ def main():
         order_plot=np.argsort(shap_values[i,idx])
         values=shap_values[i,idx][order_plot]; labels=names[idx][order_plot]
         ax.barh(labels,values); ax.axvline(0,color="grey",linewidth=.8)
-        ax.set_title(f"{label}
-Patient {int(x.iloc[i].Patient_ID)} · ICU hour {int(x.iloc[i].Hour)}")
+        ax.set_title(f"{label} · Patient {int(x.iloc[i].Patient_ID)} · ICU hour {int(x.iloc[i].Hour)}")
         ax.set_xlabel("SHAP contribution")
         case_summary.append({"case_type":label,"patient_id":int(x.iloc[i].Patient_ID),
           "hour":int(x.iloc[i].Hour),"risk_probability":float(x.iloc[i].risk_probability)})
