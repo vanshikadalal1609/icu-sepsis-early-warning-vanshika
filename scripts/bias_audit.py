@@ -76,6 +76,6 @@ def main():
         lines.append("")
     lines += [f"Patients with missing age or gender: {report['missing_demographics_patients']}",""]
     md_path=Path(a.markdown_output); md_path.parent.mkdir(parents=True,exist_ok=True)
-    md_path.write_text("\\n".join(lines))
+    md_path.write_text("\n".join(lines))
     print(json.dumps(report,indent=2,default=str))
 if __name__=="__main__": main()
