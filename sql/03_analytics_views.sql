@@ -67,7 +67,8 @@ WITH thresholds AS (
   SELECT generate_series(0.05,0.95,0.05)::REAL AS threshold
 ), scored AS (
   SELECT r.patient_id,r.icu_los_hour,r.model_version,t.threshold,
-         (r.risk_probability>=t.threshold AND\n          (r.inferred_onset_hour IS NULL OR r.icu_los_hour<r.inferred_onset_hour)) AS is_alert,
+         (r.risk_probability>=t.threshold AND
+          (r.inferred_onset_hour IS NULL OR r.icu_los_hour<r.inferred_onset_hour)) AS is_alert,
          r.target,r.inferred_onset_hour,s.sepsis_ever
   FROM clinical.risk_predictions r
   JOIN clinical.icu_stays s USING(patient_id)
