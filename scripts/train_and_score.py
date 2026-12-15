@@ -102,7 +102,7 @@ def select_utility_threshold(valid_full, valid_early, probabilities_full,
     for threshold in np.round(np.arange(.05,1.00,.05),2):
         early=metrics(valid_early.target,probabilities_early,float(threshold))
         official=official_utility(valid_full,probabilities_full,float(threshold))
-        burden=alert_burden(valid_full.Patient_ID,valid_full.Hour,probabilities_full,float(threshold),valid_full.SepsisLabel)
+        burden=alert_burden(valid_full.Patient_ID,valid_full.Hour,probabilities_full,float(threshold),valid_full.SepsisLabel,~valid_full.post_onset)
         grid.append({"threshold":float(threshold),"validation_specificity":early["specificity"],
                      "validation_sensitivity":early["sensitivity"],
                      "validation_normalized_utility":official["normalized_utility"],
@@ -206,7 +206,7 @@ def main():
       "95_percent_specificity":{"validation_threshold":float(threshold_95),
         "test":metrics(test.target,pte,threshold_95)}
     }
-    burden=alert_burden(test_all.Patient_ID,test_all.Hour,pte_full,threshold,test_all.SepsisLabel)
+    burden=alert_burden(test_all.Patient_ID,test_all.Hour,pte_full,threshold,test_all.SepsisLabel,~test_all.post_onset)
     event_metrics=clinical_event_metrics(test_all,pte_full,threshold)
     official_validation=official_utility(valid_all,pva_full,threshold)
     official_test=official_utility(test_all,pte_full,threshold)
