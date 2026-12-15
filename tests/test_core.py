@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 from train_and_score import official_utility, patient_bootstrap_official_utility
+from bias_audit import subgroup_bootstrap_ci
 from sepsis_ews.cleaning import validate_frame, make_six_hour_target
 from sepsis_ews.features import engineer_features
 from sepsis_ews.splitting import split_patient_ids
@@ -150,3 +151,14 @@ def test_alert_burden_excludes_post_onset_alerts_but_counts_full_patient_days():
     assert result["alert_episode_starts"]==2
     assert result["monitored_patient_days"]==pytest.approx(8/24)
     assert result["never_septic_episode_starts"]==1
+
+def test_subgroup_bootstrap_resamples_patients_as_clusters():
+    frame=pd.DataFrame({
+      "Patient_ID":[1,1,2,2,3,3,4,4],
+      "target":[0,1,0,0,1,0,0,1],
+      "risk_probability":[.1,.8,.2,.3,.7,.4,.1,.9]})
+    result=subgroup_bootstrap_ci(frame,.5,n_boot=30,seed=13)
+    assert result["replicates"]==30
+    assert result["method"]=="patient-cluster percentile bootstrap"
+    assert result["auroc"]["lower_95"]<=result["auroc"]["upper_95"]
+    assert result["sensitivity"]["lower_95"]<=result["sensitivity"]["upper_95"]
