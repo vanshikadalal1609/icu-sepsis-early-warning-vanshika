@@ -21,6 +21,7 @@ def test_artifact_validator_accepts_required_file_presence(tmp_path):
                  "shap_case_studies.json"]:
         (artifacts / name).write_text("placeholder")
     (artifacts / "metrics.json").write_text('{"test":{},"threshold_protocol":{"selected_threshold":0.5},"test_clinical_event_metrics":{},"official_test_metrics":{},"logistic_regression_baseline":{},"news2_proxy_baseline":{}}')
+    (artifacts / "shap_case_studies.json").write_text("[]")
     (artifacts / "test_predictions.csv").write_text("Patient_ID,Hour,risk_probability,alert_threshold,target,onset_hour,post_onset\n1,1,0.7,0.5,1,7,False\n")
     (artifacts / "top_drivers.csv").write_text("Patient_ID,Hour,driver_1,driver_2,driver_3\n1,1,HR,MAP,Resp\n")
     (tmp_path / "reports").mkdir()
