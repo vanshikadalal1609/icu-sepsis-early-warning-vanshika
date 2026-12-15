@@ -250,7 +250,14 @@ def main():
       "target":"inferred onset within next 6h for pre-onset rows; complete timelines retained for official PhysioNet utility"}
     (out/"metrics.json").write_text(json.dumps(report,indent=2))
     joblib.dump({"model":model,"imputer":imputer,"features":features,"threshold":threshold},out/"model.joblib")
-    pred=test_all[["Patient_ID","Hour","SepsisLabel","target","onset_hour","post_onset"]].copy()
+    dashboard_fields=["Age","Gender","Unit1","Unit2","HR","MAP","Resp","O2Sat","Temp",
+      "SBP","DBP","FiO2","Lactate","Creatinine","WBC","Platelets","Bilirubin_total",
+      "shock_index","SpO2_FiO2_ratio","qsofa_proxy_score","sirs_proxy_score",
+      "HR_delta_6h","MAP_delta_6h","Resp_delta_6h","O2Sat_delta_6h",
+      "Temp_delta_6h","Lactate_delta_6h","cardiovascular_flag","respiratory_flag",
+      "renal_flag","coagulation_flag","hepatic_flag","hypoperfusion_flag"]
+    dashboard_fields=[c for c in dashboard_fields if c in test_all]
+    pred=test_all[["Patient_ID","Hour","SepsisLabel","target","onset_hour","post_onset"]+dashboard_fields].copy()
     pred["risk_probability"]=pte_full
     pred["alert_threshold"]=threshold
     pred["model_version"]="lightgbm_v1"
