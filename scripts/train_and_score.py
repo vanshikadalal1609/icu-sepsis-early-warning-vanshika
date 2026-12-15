@@ -255,6 +255,12 @@ def main():
     pred["alert_threshold"]=threshold
     pred["model_version"]="lightgbm_v1"
     pred.to_csv(out/"test_predictions.csv",index=False)
+    baseline=test[["Patient_ID","Hour","target"]].copy()
+    if logistic_report is not None:
+        baseline["logistic_probability"]=pte_log
+    if news2_report is not None:
+        baseline["news2_proxy_probability"]=(news_test/16.0).to_numpy()
+    baseline.to_csv(out/"baseline_predictions.csv",index=False)
     pd.DataFrame({"feature":features,"importance":model.feature_importances_}).sort_values(
        "importance",ascending=False).to_csv(out/"feature_importance.csv",index=False)
     print(json.dumps(report,indent=2))
