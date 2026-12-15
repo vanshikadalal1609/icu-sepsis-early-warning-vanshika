@@ -79,7 +79,7 @@ def main():
     threshold=float(metrics.get("threshold_protocol",{}).get("selected_threshold",.5))
     septic=pred[pred.onset_hour.notna()].copy()
     alerted=septic[(septic.risk_probability>=threshold) &
-                   (septic.Hour<=septic.onset_hour)]
+                   (septic.Hour<septic.onset_hour)]
     first=alerted.groupby("Patient_ID").Hour.min()
     onset=septic.groupby("Patient_ID").onset_hour.first()
     lead=(onset-first).dropna()
