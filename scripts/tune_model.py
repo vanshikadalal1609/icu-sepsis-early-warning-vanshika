@@ -39,6 +39,7 @@ def main():
     tuning_ids,_=train_test_split(training_patients.Patient_ID,train_size=n,
       random_state=42,stratify=training_patients.septic)
     train=d[d.Patient_ID.isin(set(tuning_ids)) & ~d.post_onset].reset_index(drop=True)
+    tuning_patient_count=int(train.Patient_ID.nunique())
     del d,patient_summary,training_patients; gc.collect()
     features=[c for c in train.columns if c not in {
         "Patient_ID","Hour","SepsisLabel","target","onset_hour","post_onset"}]
@@ -98,7 +99,7 @@ def main():
       "trials":int(args.trials),"folds":int(args.folds),
       "sampled_patients":sampled_patient_count,
       "training_partition_patients":training_partition_patient_count,
-      "tuning_patients":int(train.Patient_ID.nunique()),
+      "tuning_patients":tuning_patient_count,
       "patient_split":"same seeded patient-level train/validation/test split as train_and_score.py; Optuna sees only a stratified subset of training patients",
       "cv":"StratifiedGroupKFold; patient_id is the group; fold-local float32 imputation and negative downsampling"}
     (out/"best_params.json").write_text(json.dumps(result,indent=2))
