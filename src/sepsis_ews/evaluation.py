@@ -106,3 +106,33 @@ def patient_bootstrap_ci(y, probabilities, patient_ids, threshold, n_boot=100, s
                          if values else {"lower_95":None,"upper_95":None})
     return {"method":"patient-cluster bootstrap percentile interval",
             "replicates":int(n_boot),"patients":int(len(unique)),"intervals":intervals}
+
+def clinical_event_metrics(frame, probabilities, threshold):
+    """Patient-level detection and lead time using the inferred onset metadata."""
+    z=frame[["Patient_ID","Hour","target","onset_hour"]].copy()
+    z["alert"]=np.asarray(probabilities)>=threshold
+    septic=z[z.onset_hour.notna()]
+    never=z[z.onset_hour.isna()]
+    event_rows=septic[septic.target.eq(1)]
+    detected=[]
+    for patient_id,rows in event_rows[event_rows.alert].groupby("Patient_ID",sort=False):
+        onset=float(rows.onset_hour.iloc[0])
+        first_alert=float(rows.Hour.min())
+        detected.append(onset-first_alert)
+    septic_patients=int(septic.Patient_ID.nunique())
+    detected_patients=int(len(detected))
+    total_alerts=int(z.alert.sum())
+    never_alerts=int(never.alert.sum())
+    never_patient_days=float(len(never)/24.0)
+    return {
+        "septic_patients":septic_patients,
+        "detected_septic_patients_within_six_hour_window":detected_patients,
+        "patient_level_detection_rate":float(detected_patients/max(septic_patients,1)),
+        "median_lead_time_hours":float(np.median(detected)) if detected else None,
+        "mean_lead_time_hours":float(np.mean(detected)) if detected else None,
+        "never_septic_patients":int(never.Patient_ID.nunique()),
+        "alert_hours_in_never_septic_patients":never_alerts,
+        "false_alert_share_of_all_alert_hours":float(never_alerts/max(total_alerts,1)),
+        "false_alert_hours_per_100_never_septic_patient_days":float(100*never_alerts/max(never_patient_days,1e-9)),
+        "all_alert_patient_hours":total_alerts
+    }
