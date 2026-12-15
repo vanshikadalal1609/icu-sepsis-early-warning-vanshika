@@ -13,7 +13,7 @@ def main():
     a=ap.parse_args()
     bundle=joblib.load(Path(a.artifacts)/'model.joblib')
     model, imputer, features=bundle['model'],bundle['imputer'],bundle['features']
-    pred=pd.read_csv(a.predictions).head(a.rows)
+    pred=pd.read_csv(a.predictions).nlargest(a.rows,'risk_probability').sort_values(['Patient_ID','Hour'])
     # Reconstruct complete trajectories for selected patients before deriving onset and features.
     wanted=set(pred.Patient_ID.unique())
     chunks=[]
