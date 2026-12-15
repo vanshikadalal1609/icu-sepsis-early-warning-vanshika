@@ -11,7 +11,7 @@ from sklearn.linear_model import LogisticRegression
 from sepsis_ews.cleaning import validate_frame, make_six_hour_target
 from sepsis_ews.features import engineer_features
 from sepsis_ews.splitting import split_patient_ids
-from sepsis_ews.evaluation import metrics, threshold_for_specificity, alert_burden, news2_proxy_score
+from sepsis_ews.evaluation import metrics, threshold_for_specificity, alert_burden, news2_proxy_score, patient_bootstrap_ci
 
 def sample_patients(path, n_patients, seed):
     # Pass 1: patient-level sepsis status; pass 2: retrieve all hours for sampled patients.
@@ -37,6 +37,7 @@ def main():
     ap.add_argument("--patients",type=int,default=15000)
     ap.add_argument("--max-train-rows",type=int,default=250000)
     ap.add_argument("--skip-logistic",action="store_true",help="Skip the scaled logistic-regression baseline")
+    ap.add_argument("--bootstrap-reps",type=int,default=100,help="Patient-cluster bootstrap replicates for LightGBM test metrics")
     args=ap.parse_args(); out=Path(args.output); out.mkdir(parents=True,exist_ok=True)
     raw=validate_frame(sample_patients(args.data,args.patients,42))
     print(f"Loaded sample: {raw.Patient_ID.nunique():,} patients, {len(raw):,} rows")
@@ -77,6 +78,7 @@ def main():
     pva=model.predict_proba(Xva)[:,1]; pte=model.predict_proba(Xte)[:,1]
     threshold=threshold_for_specificity(valid.target,pva,.90)
     m=metrics(test.target,pte,threshold)
+    confidence_intervals=patient_bootstrap_ci(test.target,pte,test.Patient_ID,threshold,args.bootstrap_reps)
     burden=alert_burden(test.Patient_ID,test.Hour,pte,threshold)
     news_valid,news_valid_components=news2_proxy_score(valid)
     news_test,news_test_components=news2_proxy_score(test)
@@ -96,7 +98,7 @@ def main():
       "validation_patients":len(va_ids),"test_patients":len(te_ids),"feature_count":len(features),
       "training_rows":len(fit),"positive_training_rows":int(fit.target.sum()),
       "threshold_protocol":"selected on validation to target 90% specificity; frozen before test",
-      "test":m,"test_alert_burden":burden,"logistic_regression_baseline":logistic_report,"news2_proxy_baseline":news2_report,
+      "test":m,"test_confidence_intervals":confidence_intervals,"test_alert_burden":burden,"logistic_regression_baseline":logistic_report,"news2_proxy_baseline":news2_report,
       "target":"inferred onset within next 6h; post-onset rows excluded"}
     (out/"metrics.json").write_text(json.dumps(report,indent=2))
     joblib.dump({"model":model,"imputer":imputer,"features":features,"threshold":threshold},out/"model.joblib")
