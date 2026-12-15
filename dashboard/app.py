@@ -3,6 +3,8 @@ import json
 import streamlit as st
 import pandas as pd
 import plotly.express as px
+from sklearn.calibration import calibration_curve
+from sklearn.metrics import precision_recall_curve
 
 st.set_page_config(page_title="ICU Sepsis Research Console",page_icon="🩺",layout="wide")
 st.title("ICU Early-Warning Research Console")
@@ -80,6 +82,21 @@ if (logistic and logistic.get("test")) or (news2 and news2.get("test")):
                  use_container_width=True,hide_index=True)
     if news2 and news2.get("test"):
         st.caption(f"Partial NEWS2 proxy coverage: {news2.get('test_coverage',0):.1%} of held-out patient-hours. GCS/consciousness is unavailable; this is not the validated NEWS2 score.")
+
+if d.target.nunique()==2:
+    st.subheader("Calibration and precision-recall diagnostics")
+    left,right=st.columns(2)
+    observed,mean_predicted=calibration_curve(d.target,d.risk_probability,n_bins=10,strategy="quantile")
+    calibration=pd.DataFrame({"Mean predicted risk":mean_predicted,"Observed event rate":observed})
+    fig_cal=px.line(calibration,x="Mean predicted risk",y="Observed event rate",
+                    markers=True,title="Reliability diagram — held-out rows")
+    fig_cal.add_shape(type="line",x0=0,y0=0,x1=1,y1=1,line={"dash":"dash"})
+    left.plotly_chart(fig_cal,use_container_width=True)
+    precision,recall,_=precision_recall_curve(d.target,d.risk_probability)
+    pr=pd.DataFrame({"Recall":recall,"Precision":precision})
+    fig_pr=px.line(pr,x="Recall",y="Precision",title="Precision-recall curve — held-out rows")
+    right.plotly_chart(fig_pr,use_container_width=True)
+    st.caption("These are retrospective diagnostics on the held-out cohort. Do not tune thresholds or features using test curves.")
 
 st.subheader("Highest predicted risk at selected ICU length-of-stay hour")
 ranked=now.sort_values("risk_probability",ascending=False).head(50)
