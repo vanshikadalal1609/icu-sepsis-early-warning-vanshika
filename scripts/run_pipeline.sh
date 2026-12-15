@@ -40,6 +40,9 @@ echo "Generating top-risk patient-hour explanations..."
 python scripts/explain_model.py --data "$DATA_PATH" \
   --artifacts "$OUTPUT_DIR" --predictions "$OUTPUT_DIR/test_predictions.csv"
 
+echo "Validating required project artifacts and PRD figures..."
+python scripts/validate_artifacts.py --artifacts "$OUTPUT_DIR" --figures reports/figures
+
 echo "Running automated tests..."
 pytest -q
 
