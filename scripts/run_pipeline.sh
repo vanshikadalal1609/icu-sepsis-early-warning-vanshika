@@ -5,7 +5,8 @@ DATA_PATH="${1:-data/raw/Dataset.csv}"
 OUTPUT_DIR="${OUTPUT_DIR:-artifacts}"
 PATIENTS="${PATIENTS:-15000}"
 BOOTSTRAP_REPS="${BOOTSTRAP_REPS:-200}"
-OPTUNA_TRIALS="${OPTUNA_TRIALS:-20}"
+OPTUNA_TRIALS="${OPTUNA_TRIALS:-10}"
+TUNING_PATIENTS="${TUNING_PATIENTS:-5000}"
 
 if [[ ! -f "$DATA_PATH" ]]; then
   echo "Dataset not found: $DATA_PATH" >&2
@@ -16,7 +17,8 @@ fi
 if [[ "${RUN_TUNING:-0}" == "1" ]]; then
   echo "Running Optuna with patient-grouped cross-validation on training patients only..."
   python scripts/tune_model.py --data "$DATA_PATH" --output "$OUTPUT_DIR" \
-    --patients "$PATIENTS" --trials "$OPTUNA_TRIALS"
+    --patients "$PATIENTS" --tuning-patients "$TUNING_PATIENTS" \\
+    --trials "$OPTUNA_TRIALS"
 fi
 
 echo "Training LightGBM and baseline models..."
