@@ -31,6 +31,7 @@ def main():
     ap.add_argument("--predictions",default="artifacts/test_predictions.csv")
     ap.add_argument("--metrics",default="artifacts/metrics.json")
     ap.add_argument("--output",default="reports/subgroup_audit.json")
+    ap.add_argument("--markdown-output",default="reports/bias_audit.md")
     a=ap.parse_args()
     pred=pd.read_csv(a.predictions)
     if "post_onset" in pred: pred=pred[~pred.post_onset.astype(bool)].copy()
@@ -60,5 +61,21 @@ def main():
     report["missing_demographics_patients"]=int(scored.loc[scored.Age.isna() | scored.Gender.isna(),"Patient_ID"].nunique())
     Path(a.output).parent.mkdir(parents=True,exist_ok=True)
     Path(a.output).write_text(json.dumps(report,indent=2,default=str))
+    lines=["# Held-out Subgroup Performance Audit","",
+      f"Threshold: {threshold:.4f}","",
+      "Descriptive screening only; this is not causal fairness evidence or clinical validation.","",
+      "Metrics are computed on held-out pre-onset patient-hours. Group sample sizes and prevalence should be reviewed before comparing rates.",""]
+    for section,title in [("by_age_group","Age group"),("by_gender","Gender"),
+                          ("by_unit1_flag","Unit1 flag"),("by_unit2_flag","Unit2 flag")]:
+        lines += [f"## {title}","","| Group | Patients | Patient-hours | Prevalence | PR-AUC | Sensitivity | Specificity | Precision |",
+                  "|---|---:|---:|---:|---:|---:|---:|---:|"]
+        for group,values in report[section].items():
+            def pct(value):
+                return "n/a" if value is None else f"{value:.3f}"
+            lines.append(f"| {group} | {values['patients']} | {values['patient_hours']} | {pct(values['event_prevalence'])} | {pct(values['pr_auc'])} | {pct(values['sensitivity'])} | {pct(values['specificity'])} | {pct(values['precision'])} |")
+        lines.append("")
+    lines += [f"Patients with missing age or gender: {report['missing_demographics_patients']}",""]
+    md_path=Path(a.markdown_output); md_path.parent.mkdir(parents=True,exist_ok=True)
+    md_path.write_text("\\n".join(lines))
     print(json.dumps(report,indent=2,default=str))
 if __name__=="__main__": main()
