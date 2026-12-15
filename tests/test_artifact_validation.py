@@ -45,3 +45,16 @@ def test_artifact_validator_rejects_out_of_range_probabilities(tmp_path):
     )
     errors = validate(artifacts, tmp_path / "figures")
     assert any("out-of-range risk probabilities" in error for error in errors)
+
+
+
+def test_artifact_validator_rejects_duplicate_patient_hour_keys(tmp_path):
+    artifacts = tmp_path / "artifacts"
+    artifacts.mkdir()
+    (artifacts / "test_predictions.csv").write_text(
+        "Patient_ID,Hour,risk_probability,alert_threshold,target,onset_hour,post_onset\\n"
+        "1,1,0.7,0.5,1,7,False\\n"
+        "1,1,0.6,0.5,1,7,False\\n"
+    )
+    errors = validate(artifacts, tmp_path / "figures")
+    assert any("duplicate patient-hour keys" in error for error in errors)
