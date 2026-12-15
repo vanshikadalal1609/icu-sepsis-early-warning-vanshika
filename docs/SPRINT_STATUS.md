@@ -20,13 +20,13 @@ The source CSV is deliberately excluded from GitHub. Place the authorized file a
 - Selected the recommended LightGBM threshold on validation by maximizing official normalized utility subject to at least 90% specificity; added 90% and 95% specificity test operating points.
 - Added patient-level detection both by onset and inside the six-hour prediction window, six-hour lead-time median/IQR, never-septic episode share, and patient-cluster bootstrap confidence intervals for PR-AUC and official normalized utility across the model and baselines.
 - Added optional Optuna hyperparameter tuning with StratifiedGroupKFold restricted to training patients, fold-local imputation and negative downsampling.
-- Added chunked PostgreSQL staging loader, normalized clinical warehouse, held-out prediction loader and materialized BI views.
+- Added chunked PostgreSQL staging loader, normalized clinical warehouse, held-out prediction loader and materialized BI views. Added a PostgreSQL 16 CI smoke fixture to execute schema creation, staging-to-clinical loading and all materialized BI views.
 - Added held-out age, gender and MICU/SICU subgroup AUROC/sensitivity with patient-cluster 95% confidence intervals and F13 forest plot.
 - Implemented all PRD EDA figures F1–F6, held-out evaluation figures F7–F10, SHAP global/case-study figures F11–F12, and subgroup performance figure F13 (generated locally by the pipeline).
 - Rebuilt the Streamlit research console around alert-threshold and ICU-census-hour controls, full-ward triage, organ-system flags, patient bedside drill-down, dynamic alert burden, six-hour-window lead time and SHAP drivers.
 - Expanded PostgreSQL schema to include all source measurements and made analytics views model-version aware.
 - Preserved the supplied ODbL license text and clarified that the original code license has not yet been selected.
-- Added one-command pipeline runner and CI syntax compilation.
+- Added one-command pipeline runner and CI checks for 18 Python tests, Python compilation, shell syntax and PostgreSQL warehouse/BI-view smoke integration.
 
 ## Important benchmark caveat
 
@@ -40,7 +40,7 @@ The README and model card now contain fresh local reproduction metrics from the 
 4. Replace historical baseline figures only with verified fresh metrics.
 5. Execute and review the generated PRD F1–F13 figures; verify dashboard filters, census replay and top-driver joins.
 6. Validate Optuna tuning runtime and review grouped-CV trial results; add out-of-fold threshold analysis and assess whether model/baseline confidence intervals separate.
-7. Validate PostgreSQL loading instructions, normalized clinical tables, materialized views and SQL queries against a running PostgreSQL instance.
+7. Review the PostgreSQL 16 CI smoke-test result, then validate the full 1.5m-row load and held-out prediction ingestion against a local PostgreSQL instance.
 8. Review model card, safety limits, README, and final portfolio presentation.
 
 ## Non-negotiable safety constraints
