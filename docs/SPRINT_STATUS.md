@@ -16,7 +16,9 @@ The source CSV is deliberately excluded from GitHub. Place the authorized file a
 - Kept patient-local forward fill and train-only median imputation; retained all-empty feature columns to keep model feature dimensions stable.
 - Added gap-aware alert episode counts and observed patient-hour exposure.
 - Added scaled, class-weighted Logistic Regression and a clearly labelled partial NEWS2-inspired comparator. The latter is not validated NEWS2: GCS/consciousness is unavailable and FiO2 is only an oxygen-support proxy.
-- Added patient-cluster bootstrap confidence intervals for held-out LightGBM metrics.
+- Added the official PhysioNet/CinC 2019 evaluator under its BSD-2-Clause license; full timelines are retained for official normalized utility while post-onset rows are excluded from classifier fitting and ordinary early-warning metrics.
+- Selected the recommended LightGBM threshold on validation by maximizing official normalized utility subject to at least 90% specificity; added 90% and 95% specificity test operating points.
+- Added patient-level detection rate, median lead time/IQR, never-septic episode share, and patient-cluster bootstrap confidence intervals for PR-AUC and official normalized utility across the model and baselines.
 - Added held-out age/gender subgroup performance summaries.
 - Expanded EDA figures and dataset validation reporting.
 - Improved the Streamlit research console with cohort metrics, model comparisons, uncertainty intervals, risk trajectories, and top-driver drill-down.
@@ -31,12 +33,13 @@ The README and model card contain historical baseline metrics from an earlier co
 ## Next work session — priority order
 
 1. Run `bash scripts/run_pipeline.sh` with the supplied CSV and inspect the fresh metrics.
-2. Resolve any runtime issues from the full-data EDA, logistic baseline, NEWS2 proxy, bootstrap, subgroup audit, and local explanation steps.
-3. Replace historical baseline figures only with verified fresh metrics.
-4. Add calibration analysis, clinical utility/lead-time evaluation, and alert episode review.
-5. Expand EDA/dashboard coverage toward the PRD figure and ward-triage requirements.
-6. Validate PostgreSQL loading instructions and all six SQL queries against a running PostgreSQL instance.
-7. Review model card, safety limits, README, and final portfolio presentation.
+2. Run the new full-timeline official utility threshold search and verify the bootstrap point estimate matches the official evaluator on the real cohort.
+3. Resolve any runtime issues from full-data EDA, logistic baseline, partial NEWS2 proxy, bootstrap, subgroup audit, and local explanation steps.
+4. Replace historical baseline figures only with verified fresh metrics.
+5. Expand EDA/dashboard coverage toward the PRD F1–F13 figure set and organ-system views.
+6. Add Optuna/StratifiedGroupKFold tuning and out-of-fold threshold analysis; validate utility confidence intervals and baseline overlap.
+7. Validate PostgreSQL loading instructions, normalized clinical tables, materialized views and SQL queries against a running PostgreSQL instance.
+8. Review model card, safety limits, README, and final portfolio presentation.
 
 ## Non-negotiable safety constraints
 
