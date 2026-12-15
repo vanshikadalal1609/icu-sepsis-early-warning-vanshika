@@ -66,6 +66,21 @@ if test_metrics:
 else:
     st.info("Run model evaluation to populate held-out metrics.")
 
+specificity_metrics=metrics.get("test_sensitivity_at_specificity",{})
+if specificity_metrics:
+    st.markdown("**Sensitivity at fixed specificity — thresholds selected on validation**")
+    spec_rows=[]
+    for label,key in [("90% specificity","90_percent_specificity"),("95% specificity","95_percent_specificity")]:
+        item=specificity_metrics.get(key,{})
+        values=item.get("test",{})
+        spec_rows.append({"Operating point":label,"Validation threshold":item.get("validation_threshold"),
+          "Test sensitivity":values.get("sensitivity"),"Test specificity":values.get("specificity"),
+          "Test precision":values.get("precision")})
+    st.dataframe(pd.DataFrame(spec_rows).style.format({
+      "Validation threshold":"{:.3f}","Test sensitivity":"{:.1%}",
+      "Test specificity":"{:.1%}","Test precision":"{:.1%}"}),
+      use_container_width=True,hide_index=True)
+
 logistic=metrics.get("logistic_regression_baseline")
 news2=metrics.get("news2_proxy_baseline")
 if (logistic and logistic.get("test")) or (news2 and news2.get("test")):
