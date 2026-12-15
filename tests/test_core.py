@@ -31,10 +31,11 @@ def test_patient_split_is_disjoint():
 def test_six_hour_delta_requires_exact_elapsed_hours():
     d=pd.DataFrame({"Patient_ID":[1,1,1,1,1,1,1],
       "Hour":[0,1,2,3,4,5,7],"SepsisLabel":[0]*7,
-      "HR":[70,71,72,73,74,75,77]})
+      "HR":[70,71,72,73,74,75,None]})
     z=engineer_features(d)
     # The seventh row is seven elapsed hours after row 0, not six.
     assert pd.isna(z.loc[z.Hour.eq(7),"HR_delta_6h"]).all()
+    assert pd.isna(z.loc[z.Hour.eq(7),"HR"]).all()  # LOCF must not cross the 5-to-7 hour gap
 
 def test_alert_episode_restarts_after_observation_gap():
     burden=alert_burden([1,1,1,1],[0,1,4,5],[.9,.9,.9,.9],.5)
