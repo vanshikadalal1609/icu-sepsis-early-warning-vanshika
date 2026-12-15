@@ -51,18 +51,25 @@ else:
     st.info("Run model evaluation to populate held-out metrics.")
 
 logistic=metrics.get("logistic_regression_baseline")
-if logistic and logistic.get("test"):
+news2=metrics.get("news2_proxy_baseline")
+if (logistic and logistic.get("test")) or (news2 and news2.get("test")):
     st.markdown("**Model benchmark — held-out test set**")
-    comparison=pd.DataFrame([
-      {"Model":"LightGBM","PR-AUC":test_metrics.get("pr_auc"),"ROC-AUC":test_metrics.get("roc_auc"),
+    rows=[{"Model":"LightGBM","PR-AUC":test_metrics.get("pr_auc"),"ROC-AUC":test_metrics.get("roc_auc"),
        "Sensitivity":test_metrics.get("sensitivity"),"Specificity":test_metrics.get("specificity"),
-       "Precision":test_metrics.get("precision")},
-      {"Model":"Logistic Regression","PR-AUC":logistic["test"].get("pr_auc"),
-       "ROC-AUC":logistic["test"].get("roc_auc"),"Sensitivity":logistic["test"].get("sensitivity"),
-       "Specificity":logistic["test"].get("specificity"),"Precision":logistic["test"].get("precision")}
-    ])
+       "Precision":test_metrics.get("precision")}]
+    if logistic and logistic.get("test"):
+        rows.append({"Model":"Logistic Regression","PR-AUC":logistic["test"].get("pr_auc"),
+          "ROC-AUC":logistic["test"].get("roc_auc"),"Sensitivity":logistic["test"].get("sensitivity"),
+          "Specificity":logistic["test"].get("specificity"),"Precision":logistic["test"].get("precision")})
+    if news2 and news2.get("test"):
+        rows.append({"Model":"Partial NEWS2 proxy","PR-AUC":news2["test"].get("pr_auc"),
+          "ROC-AUC":news2["test"].get("roc_auc"),"Sensitivity":news2["test"].get("sensitivity"),
+          "Specificity":news2["test"].get("specificity"),"Precision":news2["test"].get("precision")})
+    comparison=pd.DataFrame(rows)
     st.dataframe(comparison.style.format({c:"{:.1%}" for c in comparison.columns if c!="Model"}),
                  use_container_width=True,hide_index=True)
+    if news2 and news2.get("test"):
+        st.caption(f"Partial NEWS2 proxy coverage: {news2.get('test_coverage',0):.1%} of held-out patient-hours. GCS/consciousness is unavailable; this is not the validated NEWS2 score.")
 
 st.subheader("Highest predicted risk at selected ICU hour")
 ranked=now.sort_values("risk_probability",ascending=False).head(50)
