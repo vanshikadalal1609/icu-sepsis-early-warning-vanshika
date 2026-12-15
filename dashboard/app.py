@@ -61,19 +61,19 @@ if len(drivers):
     d=d.merge(drivers,on=["Patient_ID","Hour"],how="left",validate="one_to_one")
 
 # Recalculate alert episodes and event metrics for the selected threshold on pre-onset hours.
-early=d_full[d_full.alert_eligible].sort_values(["Patient_ID","Hour"]).copy()
-grouped=early.groupby("Patient_ID",sort=False)
+cohort=d_full.sort_values(["Patient_ID","Hour"]).copy()
+grouped=cohort.groupby("Patient_ID",sort=False)
 previous_alert=grouped.alert.shift(fill_value=False)
 previous_hour=grouped.Hour.shift()
-episode_start=early.alert & (~previous_alert | (early.Hour-previous_hour).ne(1))
-early["episode_start"]=episode_start
+episode_start=cohort.alert & (~previous_alert | (cohort.Hour-previous_hour).ne(1))
+cohort["episode_start"]=episode_start
 ever_septic=grouped.SepsisLabel.transform("max").eq(1)
-monitored_days=len(early)/24
+monitored_days=len(cohort)/24
 episodes=int(episode_start.sum())
 never_episodes=int((episode_start & ~ever_septic).sum())
 never_patients=early.loc[~ever_septic,"Patient_ID"].nunique()
-never_days=len(early[~ever_septic])/24
-septic_rows=early[early.onset_hour.notna()]
+never_days=len(cohort[~ever_septic])/24
+septic_rows=cohort[cohort.onset_hour.notna()]
 septic_patients=septic_rows.Patient_ID.nunique()
 alerts_by_onset=septic_rows[(septic_rows.alert)&(septic_rows.Hour<=septic_rows.onset_hour)]
 first_alert=alerts_by_onset.groupby("Patient_ID").Hour.min()
