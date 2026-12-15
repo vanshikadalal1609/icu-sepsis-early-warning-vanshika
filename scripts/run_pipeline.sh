@@ -17,7 +17,7 @@ fi
 if [[ "${RUN_TUNING:-0}" == "1" ]]; then
   echo "Running Optuna with patient-grouped cross-validation on training patients only..."
   python scripts/tune_model.py --data "$DATA_PATH" --output "$OUTPUT_DIR" \
-    --patients "$PATIENTS" --tuning-patients "$TUNING_PATIENTS" \\
+    --patients "$PATIENTS" --tuning-patients "$TUNING_PATIENTS" \
     --trials "$OPTUNA_TRIALS"
 fi
 
