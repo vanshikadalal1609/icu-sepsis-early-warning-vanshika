@@ -7,6 +7,7 @@ import argparse, json
 from pathlib import Path
 import numpy as np
 import pandas as pd
+import matplotlib.pyplot as plt
 from sklearn.metrics import average_precision_score, confusion_matrix, roc_auc_score
 
 def subgroup_bootstrap_ci(frame,threshold,n_boot=200,seed=42):
@@ -103,5 +104,39 @@ def main():
     lines += [f"Patients with missing age or gender: {report['missing_demographics_patients']}",""]
     md_path=Path(a.markdown_output); md_path.parent.mkdir(parents=True,exist_ok=True)
     md_path.write_text("\n".join(lines))
+    # F13 — AUROC and sensitivity with patient-cluster 95% CIs by age, gender and unit flag.
+    plot_rows=[]
+    for section,title in [("by_age_group","Age"),("by_gender","Gender"),
+                          ("by_unit1_flag","Unit1"),("by_unit2_flag","Unit2")]:
+        for group,values in report[section].items():
+            ci=values["confidence_intervals"]
+            plot_rows.append({"label":f"{title}: {group} (n={values['patients']})",
+              "auroc":values["auroc"],"auroc_lo":ci["auroc"]["lower_95"],
+              "auroc_hi":ci["auroc"]["upper_95"],
+              "sensitivity":values["sensitivity"],
+              "sens_lo":ci["sensitivity"]["lower_95"],"sens_hi":ci["sensitivity"]["upper_95"]})
+    chart=pd.DataFrame(plot_rows).dropna(subset=["auroc","auroc_lo","auroc_hi","sensitivity","sens_lo","sens_hi"])
+    if len(chart):
+        chart=chart.sort_values("auroc")
+        fig,axes=plt.subplots(1,2,figsize=(15,max(5,.42*len(chart))))
+        y=np.arange(len(chart))
+        axes[0].errorbar(chart.auroc,y,
+          xerr=[chart.auroc-chart.auroc_lo,chart.auroc_hi-chart.auroc],
+          fmt="o",capsize=3)
+        axes[0].axvline(.5,linestyle=":",color="grey")
+        axes[0].set_yticks(y,chart.label); axes[0].set_xlim(0,1)
+        axes[0].set_xlabel("AUROC (95% patient-bootstrap CI)")
+        axes[0].set_title("Discrimination by subgroup")
+        axes[1].errorbar(chart.sensitivity,y,
+          xerr=[chart.sensitivity-chart.sens_lo,chart.sens_hi-chart.sensitivity],
+          fmt="o",capsize=3)
+        axes[1].set_yticks(y,chart.label); axes[1].set_xlim(0,1)
+        axes[1].set_xlabel("Sensitivity (95% patient-bootstrap CI)")
+        axes[1].set_title("Sensitivity by subgroup")
+        fig.suptitle("F13 — Held-out subgroup performance; descriptive fairness screening")
+        fig.tight_layout()
+        figure_dir=Path("reports/figures"); figure_dir.mkdir(parents=True,exist_ok=True)
+        fig.savefig(figure_dir/"F13_subgroup_performance.png",dpi=200,bbox_inches="tight")
+        plt.close(fig)
     print(json.dumps(report,indent=2,default=str))
 if __name__=="__main__": main()
