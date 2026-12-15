@@ -14,28 +14,28 @@ if [[ ! -f "$DATA_PATH" ]]; then
 fi
 
 if [[ "${RUN_TUNING:-0}" == "1" ]]; then
-  echo "[1/6] Running Optuna with patient-grouped cross-validation on training patients only..."
-  python scripts/tune_model.py --data "$DATA_PATH" --output "$OUTPUT_DIR" \\
+  echo "Running Optuna with patient-grouped cross-validation on training patients only..."
+  python scripts/tune_model.py --data "$DATA_PATH" --output "$OUTPUT_DIR" \
     --patients "$PATIENTS" --trials "$OPTUNA_TRIALS"
 fi
 
-echo "[1/5] Training LightGBM and baseline models..."
+echo "Training LightGBM and baseline models..."
 python scripts/train_and_score.py --data "$DATA_PATH" --output "$OUTPUT_DIR" \
   --patients "$PATIENTS" --bootstrap-reps "$BOOTSTRAP_REPS"
 
-echo "[2/5] Generating exploratory data analysis..."
+echo "Generating exploratory data analysis..."
 python scripts/run_eda.py --data "$DATA_PATH" --output reports/figures
 
-echo "[3/5] Auditing held-out age and gender subgroups..."
+echo "Auditing held-out age, gender and ICU-unit subgroups..."
 python scripts/bias_audit.py --data "$DATA_PATH" \
   --predictions "$OUTPUT_DIR/test_predictions.csv" \
   --metrics "$OUTPUT_DIR/metrics.json"
 
-echo "[4/5] Generating top-risk patient-hour explanations..."
+echo "Generating top-risk patient-hour explanations..."
 python scripts/explain_model.py --data "$DATA_PATH" \
   --artifacts "$OUTPUT_DIR" --predictions "$OUTPUT_DIR/test_predictions.csv"
 
-echo "[5/5] Running automated tests..."
+echo "Running automated tests..."
 pytest -q
 
 echo
