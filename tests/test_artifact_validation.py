@@ -33,3 +33,15 @@ def test_artifact_validator_accepts_required_file_presence(tmp_path):
         "F11_shap_global.png","F12_shap_patient_cases.png","F13_subgroup_performance.png"]:
         (figures / filename).write_bytes(b"image")
     assert validate(artifacts, figures) == []
+
+
+
+def test_artifact_validator_rejects_out_of_range_probabilities(tmp_path):
+    artifacts = tmp_path / "artifacts"
+    artifacts.mkdir()
+    (artifacts / "test_predictions.csv").write_text(
+        "Patient_ID,Hour,risk_probability,alert_threshold,target,onset_hour,post_onset\\n"
+        "1,1,1.7,0.5,1,7,False\\n"
+    )
+    errors = validate(artifacts, tmp_path / "figures")
+    assert any("out-of-range risk probabilities" in error for error in errors)
