@@ -11,7 +11,7 @@ from sklearn.linear_model import LogisticRegression
 from sepsis_ews.cleaning import validate_frame, make_six_hour_target
 from sepsis_ews.features import engineer_features
 from sepsis_ews.splitting import split_patient_ids
-from sepsis_ews.evaluation import metrics, threshold_for_specificity, alert_burden
+from sepsis_ews.evaluation import metrics, threshold_for_specificity, alert_burden, news2_proxy_score
 
 def sample_patients(path, n_patients, seed):
     # Pass 1: patient-level sepsis status; pass 2: retrieve all hours for sampled patients.
@@ -78,11 +78,25 @@ def main():
     threshold=threshold_for_specificity(valid.target,pva,.90)
     m=metrics(test.target,pte,threshold)
     burden=alert_burden(test.Patient_ID,test.Hour,pte,threshold)
+    news_valid,news_valid_components=news2_proxy_score(valid)
+    news_test,news_test_components=news2_proxy_score(test)
+    news_valid_mask=news_valid.notna()
+    news_test_mask=news_test.notna()
+    news2_report=None
+    if news_valid_mask.any() and news_test_mask.any():
+      news_threshold=threshold_for_specificity(valid.loc[news_valid_mask,"target"],news_valid.loc[news_valid_mask],.90)
+      news2_report={"description":"Partial NEWS2-inspired score; consciousness/GCS unavailable and FiO2 is only an oxygen-support proxy.",
+        "minimum_observed_components":4,
+        "validation_coverage":float(news_valid_mask.mean()),
+        "test_coverage":float(news_test_mask.mean()),
+        "mean_observed_components_test":float(news_test_components.mean()),
+        "threshold":float(news_threshold),
+        "test":metrics(test.loc[news_test_mask,"target"],news_test.loc[news_test_mask],news_threshold)}
     report={"sampled_patients":len(tr_ids|va_ids|te_ids),"train_patients":len(tr_ids),
       "validation_patients":len(va_ids),"test_patients":len(te_ids),"feature_count":len(features),
       "training_rows":len(fit),"positive_training_rows":int(fit.target.sum()),
       "threshold_protocol":"selected on validation to target 90% specificity; frozen before test",
-      "test":m,"test_alert_burden":burden,"logistic_regression_baseline":logistic_report,
+      "test":m,"test_alert_burden":burden,"logistic_regression_baseline":logistic_report,"news2_proxy_baseline":news2_report,
       "target":"inferred onset within next 6h; post-onset rows excluded"}
     (out/"metrics.json").write_text(json.dumps(report,indent=2))
     joblib.dump({"model":model,"imputer":imputer,"features":features,"threshold":threshold},out/"model.joblib")
