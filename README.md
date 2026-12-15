@@ -32,7 +32,7 @@ Patients are split before model fitting. Forward fill is within patient only, li
 - `scripts/train_and_score.py` — seeded cohort sampling and LightGBM training/evaluation.
 - `scripts/run_eda.py` — cohort profile and reproducible figures.
 - `scripts/bias_audit.py` — descriptive age/sex subgroup audit.
-- `dashboard/app.py` — Streamlit test-cohort triage and patient trajectory console.
+- `dashboard/app.py` — Streamlit retrospective risk console with calibration, precision-recall, subgroup and patient-driver diagnostics.
 - `sql/` — PostgreSQL staging/analytics schema, six example queries, materialized views.
 - `docs/MODEL_CARD.md` and `docs/TECHNICAL_NOTES.md` — use restrictions, methodology, limitations.
 - `reports/` — EDA summary and subgroup audit artifacts.
