@@ -29,7 +29,11 @@ def alert_burden(patient_ids, hours, probabilities, threshold, sepsis_labels=Non
                     "alert":np.asarray(probabilities)>=threshold})
     if sepsis_labels is not None:
         z["sepsis_label"]=np.asarray(sepsis_labels,dtype=int)
-    if eligible_mask is not None:\n        eligible=np.asarray(eligible_mask,dtype=bool)\n        if len(eligible)!=len(z): raise ValueError("eligible_mask must match the patient-hour rows")\n        z["alert"]=z.alert & eligible\n    z=z.sort_values(["Patient_ID","Hour"],kind="mergesort")
+    if eligible_mask is not None:
+        eligible=np.asarray(eligible_mask,dtype=bool)
+        if len(eligible)!=len(z): raise ValueError("eligible_mask must match the patient-hour rows")
+        z["alert"]=z.alert & eligible
+    z=z.sort_values(["Patient_ID","Hour"],kind="mergesort")
     grouped=z.groupby("Patient_ID",sort=False)
     previous_alert=grouped.alert.shift(fill_value=False)
     previous_hour=grouped.Hour.shift()
