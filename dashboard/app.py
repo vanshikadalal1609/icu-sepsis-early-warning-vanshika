@@ -75,7 +75,8 @@ never_patients=early.loc[~ever_septic,"Patient_ID"].nunique()
 never_days=len(cohort[~ever_septic])/24
 septic_rows=cohort[cohort.onset_hour.notna()]
 septic_patients=septic_rows.Patient_ID.nunique()
-alerts_by_onset=septic_rows[(septic_rows.alert)&(septic_rows.Hour<septic_rows.onset_hour)&\n  (septic_rows.Hour>=septic_rows.onset_hour-6)]
+alerts_by_onset=septic_rows[(septic_rows.alert)&(septic_rows.Hour<septic_rows.onset_hour)&
+  (septic_rows.Hour>=septic_rows.onset_hour-6)]
 first_alert=alerts_by_onset.groupby("Patient_ID").Hour.min()
 onsets=septic_rows.groupby("Patient_ID").onset_hour.first()
 lead=(onsets-first_alert).dropna()
