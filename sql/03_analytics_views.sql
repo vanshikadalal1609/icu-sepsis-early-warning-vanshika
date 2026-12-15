@@ -117,7 +117,8 @@ WITH thresholds AS (
     BOOL_OR(sepsis_ever) AS sepsis_ever,
     MIN(icu_los_hour) FILTER (
       WHERE is_alert AND inferred_onset_hour IS NOT NULL
-        AND icu_los_hour<=inferred_onset_hour
+        AND icu_los_hour<inferred_onset_hour
+        AND icu_los_hour>=inferred_onset_hour-6
     ) AS first_alert_by_onset
   FROM scored GROUP BY model_version,threshold,patient_id
 ), event_summary AS (
