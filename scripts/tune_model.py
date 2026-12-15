@@ -44,7 +44,9 @@ def main():
         "Patient_ID","Hour","SepsisLabel","target","onset_hour","post_onset"}]
     y=train.target.to_numpy(dtype=int)
     groups=train.Patient_ID.to_numpy()
-    feature_frame=train[features]
+    # Materialize one compact float32 matrix; avoid repeated large mixed-dtype DataFrame copies.
+    X_train=train[features].to_numpy(dtype=np.float32,copy=True)
+    del train; gc.collect()
     cv=StratifiedGroupKFold(n_splits=args.folds,shuffle=True,random_state=42)
 
     def objective(trial):
@@ -63,25 +65,27 @@ def main():
           "random_state":42,"n_jobs":-1,"verbosity":-1
         }
         fold_scores=[]
-        for fold,(train_idx,val_idx) in enumerate(cv.split(feature_frame,y,groups),1):
-            fold_train=train.iloc[train_idx]
-            fold_valid=train.iloc[val_idx]
-            pos=fold_train[fold_train.target==1]
-            neg=fold_train[fold_train.target==0]
-            neg_cap=max(len(pos),args.max_train_rows-len(pos))
-            if len(neg)>neg_cap: neg=neg.sample(n=neg_cap,random_state=42+fold)
-            fit=pd.concat([pos,neg]).sample(frac=1,random_state=42+fold)
+        for fold,(train_idx,val_idx) in enumerate(cv.split(X_train,y,groups),1):
+            y_fold=y[train_idx]
+            pos_idx=train_idx[y_fold==1]
+            neg_idx=train_idx[y_fold==0]
+            neg_cap=max(len(pos_idx),args.max_train_rows-len(pos_idx))
+            rng=np.random.default_rng(42+fold)
+            if len(neg_idx)>neg_cap:
+                neg_idx=rng.choice(neg_idx,size=neg_cap,replace=False)
+            fit_idx=np.concatenate([pos_idx,neg_idx])
+            rng.shuffle(fit_idx)
             imputer=SimpleImputer(strategy="median",keep_empty_features=True)
-            x_fit=imputer.fit_transform(fit[features]).astype(np.float32,copy=False)
-            x_valid=imputer.transform(fold_valid[features]).astype(np.float32,copy=False)
+            x_fit=imputer.fit_transform(X_train[fit_idx])
+            x_valid=imputer.transform(X_train[val_idx])
             model=lgb.LGBMClassifier(**params)
-            model.fit(x_fit,fit.target,eval_set=[(x_valid,fold_valid.target)],
+            model.fit(x_fit,y[fit_idx],eval_set=[(x_valid,y[val_idx])],
               callbacks=[lgb.early_stopping(50,verbose=False)])
             prediction=model.predict_proba(x_valid)[:,1]
-            score=average_precision_score(fold_valid.target,prediction)
+            score=average_precision_score(y[val_idx],prediction)
             fold_scores.append(float(score))
             trial.report(float(np.mean(fold_scores)),step=fold)
-            del fold_train,fold_valid,pos,neg,fit,imputer,x_fit,x_valid,model,prediction
+            del y_fold,pos_idx,neg_idx,fit_idx,rng,imputer,x_fit,x_valid,model,prediction
             gc.collect()
             if trial.should_prune(): raise optuna.TrialPruned()
         return float(np.mean(fold_scores))
