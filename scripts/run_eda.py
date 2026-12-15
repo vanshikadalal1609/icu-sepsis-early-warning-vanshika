@@ -124,7 +124,7 @@ def main():
       save(fig,out/"F3_lab_missingness_heatmap.png")
 
     # F4 — Spearman correlations of core vitals and key labs.
-    corr_cols=[c for c in VITALS+LABS if c in d]
+    corr_cols=[c for c in dict.fromkeys(VITALS+LABS) if c in d]
     corr=d[corr_cols].sample(n=min(200000,len(d)),random_state=42).corr(method="spearman")
     mask=np.triu(np.ones_like(corr,dtype=bool))
     fig,ax=plt.subplots(figsize=(14,11))
