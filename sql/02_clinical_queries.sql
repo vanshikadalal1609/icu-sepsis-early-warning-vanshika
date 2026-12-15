@@ -8,7 +8,9 @@ ORDER BY risk_probability DESC;
 SELECT patient_id,model_version,MAX(risk_probability) AS peak_risk,
        MIN(icu_los_hour) FILTER (
          WHERE risk_probability>=alert_threshold
-           AND (inferred_onset_hour IS NULL OR icu_los_hour<=inferred_onset_hour)
+           AND inferred_onset_hour IS NOT NULL
+           AND icu_los_hour<inferred_onset_hour
+           AND icu_los_hour>=inferred_onset_hour-6
        ) AS first_alert_by_onset
 FROM clinical.risk_predictions
 GROUP BY patient_id,model_version
