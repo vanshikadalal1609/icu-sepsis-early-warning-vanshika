@@ -21,7 +21,7 @@ The source CSV is deliberately excluded from GitHub. Place the authorized file a
 - Added patient-level detection both by onset and inside the six-hour prediction window, six-hour lead-time median/IQR, never-septic episode share, and patient-cluster bootstrap confidence intervals for PR-AUC and official normalized utility across the model and baselines.
 - Added optional Optuna hyperparameter tuning with StratifiedGroupKFold restricted to training patients, fold-local imputation and negative downsampling.
 - Added chunked PostgreSQL staging loader, normalized clinical warehouse, held-out prediction loader and materialized BI views.
-- Added held-out age, gender and ICU-unit subgroup AUROC/sensitivity with patient-cluster 95% confidence intervals and F13 forest plot.
+- Added held-out age, gender and MICU/SICU subgroup AUROC/sensitivity with patient-cluster 95% confidence intervals and F13 forest plot.
 - Implemented all PRD EDA figures F1–F6, held-out evaluation figures F7–F10, SHAP global/case-study figures F11–F12, and subgroup performance figure F13 (generated locally by the pipeline).
 - Rebuilt the Streamlit research console around alert-threshold and ICU-census-hour controls, full-ward triage, organ-system flags, patient bedside drill-down, dynamic alert burden, six-hour-window lead time and SHAP drivers.
 - Expanded PostgreSQL schema to include all source measurements and made analytics views model-version aware.
