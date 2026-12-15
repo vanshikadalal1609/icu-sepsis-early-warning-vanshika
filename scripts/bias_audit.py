@@ -7,9 +7,28 @@ import argparse, json
 from pathlib import Path
 import numpy as np
 import pandas as pd
-from sklearn.metrics import average_precision_score, confusion_matrix
+from sklearn.metrics import average_precision_score, confusion_matrix, roc_auc_score
 
-def subgroup_metrics(frame, threshold):
+def subgroup_bootstrap_ci(frame,threshold,n_boot=200,seed=42):
+    """Patient-cluster percentile intervals for AUROC and sensitivity."""
+    ids=frame.Patient_ID.unique()
+    rows={pid:np.flatnonzero(frame.Patient_ID.to_numpy()==pid) for pid in ids}
+    y=frame.target.to_numpy(dtype=int); p=frame.risk_probability.to_numpy(dtype=float)
+    rng=np.random.default_rng(seed); aucs=[]; sensitivities=[]
+    for _ in range(n_boot):
+        draw=rng.choice(ids,size=len(ids),replace=True)
+        ix=np.concatenate([rows[pid] for pid in draw])
+        yy=y[ix]; pp=p[ix]; predicted=pp>=threshold
+        if len(np.unique(yy))==2: aucs.append(float(roc_auc_score(yy,pp)))
+        positive=yy==1
+        if positive.sum(): sensitivities.append(float(predicted[positive].mean()))
+    def interval(values):
+        return {"lower_95":float(np.percentile(values,2.5)),
+                "upper_95":float(np.percentile(values,97.5))} if values else {"lower_95":None,"upper_95":None}
+    return {"auroc":interval(aucs),"sensitivity":interval(sensitivities),
+            "replicates":int(n_boot),"method":"patient-cluster percentile bootstrap"}
+
+def subgroup_metrics(frame, threshold, bootstrap_reps=200):
     y=frame.target.to_numpy(dtype=int)
     p=frame.risk_probability.to_numpy(dtype=float)
     pred=p>=threshold
@@ -21,6 +40,8 @@ def subgroup_metrics(frame, threshold):
         "sensitivity":float(tp/(tp+fn)) if tp+fn else None,
         "specificity":float(tn/(tn+fp)) if tn+fp else None,
         "precision":float(tp/(tp+fp)) if tp+fp else None,
+        "auroc":float(roc_auc_score(y,p)) if len(np.unique(y))==2 else None,
+        "confidence_intervals":subgroup_bootstrap_ci(frame,threshold,bootstrap_reps),
         "true_positives":int(tp),"false_positives":int(fp),
         "true_negatives":int(tn),"false_negatives":int(fn)
     }
@@ -32,6 +53,7 @@ def main():
     ap.add_argument("--metrics",default="artifacts/metrics.json")
     ap.add_argument("--output",default="reports/subgroup_audit.json")
     ap.add_argument("--markdown-output",default="reports/bias_audit.md")
+    ap.add_argument("--bootstrap-reps",type=int,default=200)
     a=ap.parse_args()
     pred=pd.read_csv(a.predictions)
     if "post_onset" in pred: pred=pred[~pred.post_onset.astype(bool)].copy()
@@ -57,7 +79,7 @@ def main():
     for field,key in [("Gender","by_gender"),("age_group","by_age_group"),
                       ("Unit1","by_unit1_flag"),("Unit2","by_unit2_flag")]:
         for group,part in scored.groupby(field,dropna=False,observed=True):
-            report[key][str(group)]=subgroup_metrics(part,threshold)
+            report[key][str(group)]=subgroup_metrics(part,threshold,a.bootstrap_reps)
     report["missing_demographics_patients"]=int(scored.loc[scored.Age.isna() | scored.Gender.isna(),"Patient_ID"].nunique())
     Path(a.output).parent.mkdir(parents=True,exist_ok=True)
     Path(a.output).write_text(json.dumps(report,indent=2,default=str))
@@ -67,12 +89,16 @@ def main():
       "Metrics are computed on held-out pre-onset patient-hours. Group sample sizes and prevalence should be reviewed before comparing rates.",""]
     for section,title in [("by_age_group","Age group"),("by_gender","Gender"),
                           ("by_unit1_flag","Unit1 flag"),("by_unit2_flag","Unit2 flag")]:
-        lines += [f"## {title}","","| Group | Patients | Patient-hours | Prevalence | PR-AUC | Sensitivity | Specificity | Precision |",
+        lines += [f"## {title}","","| Group | Patients | Patient-hours | Prevalence | AUROC (95% CI) | Sensitivity (95% CI) | PR-AUC | Specificity | Precision |",
                   "|---|---:|---:|---:|---:|---:|---:|---:|"]
         for group,values in report[section].items():
             def pct(value):
                 return "n/a" if value is None else f"{value:.3f}"
-            lines.append(f"| {group} | {values['patients']} | {values['patient_hours']} | {pct(values['event_prevalence'])} | {pct(values['pr_auc'])} | {pct(values['sensitivity'])} | {pct(values['specificity'])} | {pct(values['precision'])} |")
+            auc_ci=values["confidence_intervals"]["auroc"]
+            sens_ci=values["confidence_intervals"]["sensitivity"]
+            auc_text=f"{pct(values['auroc'])} ({pct(auc_ci['lower_95'])}–{pct(auc_ci['upper_95'])})"
+            sens_text=f"{pct(values['sensitivity'])} ({pct(sens_ci['lower_95'])}–{pct(sens_ci['upper_95'])})"
+            lines.append(f"| {group} | {values['patients']} | {values['patient_hours']} | {pct(values['event_prevalence'])} | {auc_text} | {sens_text} | {pct(values['pr_auc'])} | {pct(values['specificity'])} | {pct(values['precision'])} |")
         lines.append("")
     lines += [f"Patients with missing age or gender: {report['missing_demographics_patients']}",""]
     md_path=Path(a.markdown_output); md_path.parent.mkdir(parents=True,exist_ok=True)
