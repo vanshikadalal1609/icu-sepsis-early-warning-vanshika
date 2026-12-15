@@ -26,7 +26,10 @@ python scripts/train_and_score.py --data "$DATA_PATH" --output "$OUTPUT_DIR" \
 echo "Generating exploratory data analysis..."
 python scripts/run_eda.py --data "$DATA_PATH" --output reports/figures
 
-echo "Auditing held-out age, gender and ICU-unit subgroups..."
+echo "Generating held-out ROC/PR, calibration, threshold and lead-time figures F7-F10..."
+python scripts/build_prd_figures.py --artifacts "$OUTPUT_DIR" --figures reports/figures
+
+echo "Auditing held-out age, gender and ICU-unit subgroups (patient bootstrap)...
 python scripts/bias_audit.py --data "$DATA_PATH" \
   --predictions "$OUTPUT_DIR/test_predictions.csv" \
   --metrics "$OUTPUT_DIR/metrics.json"
