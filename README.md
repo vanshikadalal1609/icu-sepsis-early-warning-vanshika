@@ -24,7 +24,7 @@ A fresh local reproduction was run on the uploaded CSV using the repository's se
 | Alert episodes / 100 full monitored patient-days | **28.2** |
 | Episodes in never-septic patients | **61.7%** |
 
-The model's point estimates exceed both the Logistic Regression and partial NEWS2-inspired baselines. The LightGBM confidence intervals do not overlap the partial NEWS2 proxy intervals for PR-AUC or normalized utility; they do overlap the Logistic Regression intervals, so the two ML models are not clearly separated statistically. The partial NEWS2-inspired score is not the validated NEWS2 instrument.
+The model's point estimates exceed both the Logistic Regression and partial NEWS2-inspired baselines on PR-AUC. Official normalized utility and its confidence interval are temporarily withheld pending exact reconciliation against the vendored PhysioNet scorer. The partial NEWS2-inspired score is not the validated NEWS2 instrument.
 
 **Reproduction caveat:** this is a fresh local reproduction of the committed sampling, feature, split and model settings, not yet the final output of the repository's complete end-to-end runner. Run `bash scripts/run_pipeline.sh` to regenerate the official artifacts, figures and final benchmark. The model is still low precision and generates a substantial share of alert episodes in never-septic patients. This remains a research-only result on an internal holdout; no external-hospital or prospective evaluation has been performed.
 
