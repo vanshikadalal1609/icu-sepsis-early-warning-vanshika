@@ -29,6 +29,8 @@ def main():
 
     raw=validate_frame(sample_patients(args.data,args.patients,42))
     d=engineer_features(make_six_hour_target(raw))
+    del raw; gc.collect()
+    sampled_patient_count=int(d.Patient_ID.nunique())
     patient_summary=d.groupby("Patient_ID").SepsisLabel.max().rename("septic").reset_index()
     train_ids,_,_=split_patient_ids(patient_summary)
     training_patients=patient_summary[patient_summary.Patient_ID.isin(train_ids)]
@@ -36,6 +38,7 @@ def main():
     tuning_ids,_=train_test_split(training_patients.Patient_ID,train_size=n,
       random_state=42,stratify=training_patients.septic)
     train=d[d.Patient_ID.isin(set(tuning_ids)) & ~d.post_onset].reset_index(drop=True)
+    del d,patient_summary,training_patients; gc.collect()
     features=[c for c in train.columns if c not in {
         "Patient_ID","Hour","SepsisLabel","target","onset_hour","post_onset"}]
     y=train.target.to_numpy(dtype=int)
@@ -88,7 +91,7 @@ def main():
     study.optimize(objective,n_trials=args.trials,show_progress_bar=True,gc_after_trial=True)
     result={"best_cv_pr_auc":float(study.best_value),"best_params":study.best_params,
       "trials":int(args.trials),"folds":int(args.folds),
-      "sampled_patients":int(d.Patient_ID.nunique()),
+      "sampled_patients":sampled_patient_count,
       "training_partition_patients":int(len(training_patients)),
       "tuning_patients":int(train.Patient_ID.nunique()),
       "patient_split":"same seeded patient-level train/validation/test split as train_and_score.py; Optuna sees only a stratified subset of training patients",
