@@ -50,3 +50,25 @@ SELECT threshold,
        COUNT(*) FILTER (WHERE NOT flagged AND target=1) AS false_negative_hours,
        AVG(target::numeric) AS event_prevalence
 FROM scored GROUP BY threshold ORDER BY threshold;
+
+-- 7. Patient-level event detection and lead time (retrospective evaluation only).
+WITH patient_events AS (
+  SELECT patient_id, model_version,
+         MAX(inferred_onset_hour) AS inferred_onset_hour,
+         MIN(hour) FILTER (
+           WHERE target=1 AND risk_probability >= alert_threshold
+         ) AS first_alert_in_six_hour_window
+  FROM analytics.patient_hour_risk
+  GROUP BY patient_id, model_version
+)
+SELECT model_version,
+       COUNT(*) FILTER (WHERE inferred_onset_hour IS NOT NULL) AS septic_patients,
+       COUNT(*) FILTER (
+         WHERE inferred_onset_hour IS NOT NULL
+           AND first_alert_in_six_hour_window IS NOT NULL
+       ) AS detected_septic_patients,
+       AVG((inferred_onset_hour-first_alert_in_six_hour_window)::numeric) FILTER (
+         WHERE first_alert_in_six_hour_window IS NOT NULL
+       ) AS mean_lead_time_hours
+FROM patient_events
+GROUP BY model_version;
