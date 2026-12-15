@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -6,28 +7,77 @@ import plotly.express as px
 st.set_page_config(page_title="ICU Sepsis Research Console",page_icon="🩺",layout="wide")
 st.title("ICU Early-Warning Research Console")
 st.caption("Retrospective educational prototype — not for clinical use.")
-st.warning("Do not use these predictions for diagnosis, treatment, clinical alarms, or real-patient prioritization.")
-p=Path("artifacts/test_predictions.csv")
-if not p.exists():
-    st.info("Run scripts/train_and_score.py first. The generated held-out predictions will appear here.")
+st.warning("Research-only: never use these predictions for diagnosis, treatment, clinical alarms, or real-patient prioritization.")
+
+ARTIFACTS=Path("artifacts")
+pred_path=ARTIFACTS/"test_predictions.csv"
+metrics_path=ARTIFACTS/"metrics.json"
+drivers_path=ARTIFACTS/"top_drivers.csv"
+if not pred_path.exists():
+    st.info("Run scripts/train_and_score.py first. Held-out predictions will appear here.")
     st.stop()
-d=pd.read_csv(p)
-threshold=st.sidebar.slider("Alert threshold",0.01,0.99,0.5,0.01)
-hour=int(st.sidebar.slider("Census hour",1,int(max(d.Hour.max(),1)),24))
+
+d=pd.read_csv(pred_path)
+if d.empty:
+    st.error("The prediction file is empty. Re-run model training.")
+    st.stop()
+metrics=json.loads(metrics_path.read_text()) if metrics_path.exists() else {}
+default_threshold=float(metrics.get("test",{}).get("threshold",0.5))
+default_threshold=min(max(default_threshold,0.01),0.99)
+threshold=st.sidebar.slider("Alert threshold",0.01,0.99,default_threshold,0.005)
+hours=sorted(d.Hour.dropna().astype(int).unique().tolist())
+hour_options=hours
+default_hour=hours[-1]
+hour=st.sidebar.select_slider("Census hour",options=hour_options,value=default_hour)
 z=d[d.Hour<=hour].copy()
 z["alert"]=z.risk_probability>=threshold
-c1,c2,c3=st.columns(3)
-c1.metric("Patients in evaluation sample",f"{z.Patient_ID.nunique():,}")
-c2.metric("Currently flagged at selected census",f"{z[z.Hour==hour].alert.sum():,}")
-c3.metric("Mean predicted risk",f"{z[z.Hour==hour].risk_probability.mean():.1%}" if (z.Hour==hour).any() else "n/a")
+now=z[z.Hour==hour].copy()
+c1,c2,c3,c4=st.columns(4)
+c1.metric("Patients in held-out cohort",f"{d.Patient_ID.nunique():,}")
+c2.metric("Observed at selected hour",f"{now.Patient_ID.nunique():,}")
+c3.metric("Flagged at selected hour",f"{int(now.alert.sum()):,}")
+c4.metric("Mean predicted risk",f"{now.risk_probability.mean():.1%}" if len(now) else "n/a")
+
+st.subheader("Model performance — held-out cohort")
+test_metrics=metrics.get("test",{})
+if test_metrics:
+    cols=st.columns(5)
+    for col,(label,key,fmt) in zip(cols,[("PR-AUC","pr_auc","pct"),("ROC-AUC","roc_auc","pct"),
+        ("Sensitivity","sensitivity","pct"),("Specificity","specificity","pct"),("Precision","precision","pct")]):
+        value=test_metrics.get(key)
+        col.metric(label,f"{value:.1%}" if value is not None else "n/a")
+    st.caption("Metrics are retrospective and depend on the fixed held-out cohort and validation-selected threshold.")
+else:
+    st.info("Run model evaluation to populate held-out metrics.")
+
 st.subheader("Highest predicted risk at selected ICU hour")
-now=z[z.Hour==hour].sort_values("risk_probability",ascending=False).head(50)
-st.dataframe(now[["Patient_ID","Hour","risk_probability","target"]],use_container_width=True)
-st.subheader("Selected patient trajectory")
-ids=sorted(d.Patient_ID.unique())
-pid=st.selectbox("Patient ID",ids)
+ranked=now.sort_values("risk_probability",ascending=False).head(50)
+st.dataframe(ranked[["Patient_ID","Hour","risk_probability","alert","target"]],
+             use_container_width=True,hide_index=True)
+
+st.subheader("Patient bedside drill-down")
+ids=sorted(d.Patient_ID.unique().tolist())
+pid=st.selectbox("Select a held-out patient",ids)
 one=d[d.Patient_ID==pid].sort_values("Hour")
-fig=px.line(one,x="Hour",y="risk_probability",title=f"Risk trajectory — patient {pid}")
-fig.add_hline(y=threshold,line_dash="dash")
+fig=px.line(one,x="Hour",y="risk_probability",title=f"Retrospective risk trajectory — patient {pid}")
+fig.add_hline(y=threshold,line_dash="dash",annotation_text="Selected alert threshold")
 st.plotly_chart(fig,use_container_width=True)
-st.caption("The target column is shown only for retrospective research evaluation; it would not exist in a live prediction workflow.")
+st.caption("The target column is retrospective ground truth; it would not be available in a prospective scoring workflow.")
+
+if drivers_path.exists():
+    drivers=pd.read_csv(drivers_path)
+    selected=drivers[drivers.Patient_ID==pid].sort_values("Hour")
+    if not selected.empty:
+        st.markdown("**Top three model drivers for the selected patient's scored hours**")
+        st.dataframe(selected[["Hour","driver_1","contribution_1","driver_2","contribution_2",
+                               "driver_3","contribution_3"]],use_container_width=True,hide_index=True)
+else:
+    st.info("Patient-level driver explanations are optional. Generate them with scripts/explain_model.py after training.")
+
+burden=metrics.get("test_alert_burden",{})
+if burden:
+    st.subheader("Alert burden")
+    b1,b2=st.columns(2)
+    b1.metric("Alert episode starts",f"{burden.get('alert_episode_starts',0):,}")
+    b2.metric("Episodes / 100 monitored patient-days",
+              f"{burden.get('episodes_per_100_patient_days',0):.1f}")
