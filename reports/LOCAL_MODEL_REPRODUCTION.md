@@ -31,8 +31,8 @@ The classifier is trained only on pre-onset patient-hours. Full held-out patient
 | Specificity | **94.6%** |
 | Precision | **8.8%** |
 | Brier score | 0.0114 |
-| Official normalized utility | **0.3775** |
-| Official utility patient-bootstrap 95% CI | 0.3252–0.4404 |
+| Official normalized utility | Pending official-score reconciliation |
+| Official utility patient-bootstrap 95% CI | Pending official-score reconciliation |
 
 ### Clinical operating characteristics
 
@@ -54,7 +54,7 @@ Only pre-onset hours can start an early-warning alert. The patient-day denominat
 
 The partial NEWS2-inspired comparator is not the validated NEWS2 instrument: consciousness/GCS is unavailable, and FiO2 is only an oxygen-support proxy. Its patient-hour coverage on the held-out pre-onset cohort was 96.7%.
 
-The LightGBM point estimates exceed both baselines. Its 95% intervals do not overlap the partial NEWS2 proxy intervals for either PR-AUC or official normalized utility. The LightGBM and Logistic Regression intervals overlap, so the evidence does not establish a statistically clear separation between those two models.
+The LightGBM point estimates exceed both baselines. Its 95% intervals do not overlap the partial NEWS2 proxy intervals for either PR-AUC or PhysioNet normalized utility. The LightGBM and Logistic Regression intervals overlap, so the evidence does not establish a statistically clear separation between those two models.
 
 ## Sensitivity at fixed-specificity operating points
 
