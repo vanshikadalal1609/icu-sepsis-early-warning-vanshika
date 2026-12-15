@@ -129,3 +129,15 @@ if burden:
     b1.metric("Alert episode starts",f"{burden.get('alert_episode_starts',0):,}")
     b2.metric("Episodes / 100 monitored patient-days",
               f"{burden.get('episodes_per_100_patient_days',0):.1f}")
+
+event=metrics.get("test_clinical_event_metrics",{})
+if event:
+    st.subheader("Patient-level event detection and false-alert profile")
+    e1,e2,e3,e4=st.columns(4)
+    e1.metric("Septic-patient detection rate",f"{event.get('patient_level_detection_rate',0):.1%}")
+    lead=event.get("median_lead_time_hours")
+    e2.metric("Median lead time",f"{lead:.1f} h" if lead is not None else "n/a")
+    e3.metric("False-alert share",f"{event.get('false_alert_share_of_all_alert_hours',0):.1%}")
+    e4.metric("False alert hours / 100 never-septic patient-days",
+              f"{event.get('false_alert_hours_per_100_never_septic_patient_days',0):.1f}")
+    st.caption("Lead time is calculated from the first alert within the six-hour target window to the inferred onset. Never-septic false alerts are counted by patient-hour.")
