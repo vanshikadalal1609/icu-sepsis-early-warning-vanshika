@@ -28,14 +28,14 @@ threshold=st.sidebar.slider("Alert threshold",0.01,0.99,default_threshold,0.005)
 hours=sorted(d.Hour.dropna().astype(int).unique().tolist())
 hour_options=hours
 default_hour=hours[-1]
-hour=st.sidebar.select_slider("Census hour",options=hour_options,value=default_hour)
+hour=st.sidebar.select_slider("ICU length-of-stay hour",options=hour_options,value=default_hour)
 z=d[d.Hour<=hour].copy()
 z["alert"]=z.risk_probability>=threshold
 now=z[z.Hour==hour].copy()
 c1,c2,c3,c4=st.columns(4)
 c1.metric("Patients in held-out cohort",f"{d.Patient_ID.nunique():,}")
-c2.metric("Observed at selected hour",f"{now.Patient_ID.nunique():,}")
-c3.metric("Flagged at selected hour",f"{int(now.alert.sum()):,}")
+c2.metric("Patients at selected LOS hour",f"{now.Patient_ID.nunique():,}")
+c3.metric("Flagged at selected LOS hour",f"{int(now.alert.sum()):,}")
 c4.metric("Mean predicted risk",f"{now.risk_probability.mean():.1%}" if len(now) else "n/a")
 
 st.subheader("Model performance — held-out cohort")
@@ -80,12 +80,12 @@ if (logistic and logistic.get("test")) or (news2 and news2.get("test")):
     if news2 and news2.get("test"):
         st.caption(f"Partial NEWS2 proxy coverage: {news2.get('test_coverage',0):.1%} of held-out patient-hours. GCS/consciousness is unavailable; this is not the validated NEWS2 score.")
 
-st.subheader("Highest predicted risk at selected ICU hour")
+st.subheader("Highest predicted risk at selected ICU length-of-stay hour")
 ranked=now.sort_values("risk_probability",ascending=False).head(50)
 st.dataframe(ranked[["Patient_ID","Hour","risk_probability","alert","target"]],
              use_container_width=True,hide_index=True)
 
-st.subheader("Patient bedside drill-down")
+st.subheader("Retrospective patient trajectory drill-down")
 ids=sorted(d.Patient_ID.unique().tolist())
 pid=st.selectbox("Select a held-out patient",ids)
 one=d[d.Patient_ID==pid].sort_values("Hour")
