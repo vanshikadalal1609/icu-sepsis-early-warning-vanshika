@@ -10,11 +10,13 @@ def test_validator_rejects_duplicate_patient_hour():
     with pytest.raises(ValueError): validate_frame(d)
 
 def test_onset_target_excludes_post_onset():
-    d=pd.DataFrame({"Patient_ID":[1]*10,"Hour":list(range(10)),
-       "SepsisLabel":[0,0,0,0,1,1,1,1,1,1]})
+    d=pd.DataFrame({"Patient_ID":[1]*12,"Hour":list(range(12)),
+       "SepsisLabel":[0,0,0,0,1,1,1,1,1,1,1,1]})
     z=make_six_hour_target(d)
     assert z.target.sum()==6
-    assert (z.Hour<10).all()
+    assert len(z)==12  # full timeline retained for official utility scoring
+    assert z.post_onset.sum()==2
+    assert z.loc[z.post_onset,"target"].eq(0).all()
 
 def test_patient_split_is_disjoint():
     p=pd.DataFrame({"Patient_ID":range(20),"septic":[0,1]*10})
