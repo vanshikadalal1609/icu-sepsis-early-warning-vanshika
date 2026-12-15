@@ -40,7 +40,13 @@ SELECT patient_id,model_version,MAX(inferred_onset_hour) AS inferred_onset_hour,
        MIN(icu_los_hour) FILTER (
          WHERE risk_probability>=alert_threshold
            AND (inferred_onset_hour IS NULL OR icu_los_hour<inferred_onset_hour)
-       ) AS first_alert_by_onset
+       ) AS first_alert_by_onset,
+       MIN(icu_los_hour) FILTER (
+         WHERE risk_probability>=alert_threshold
+           AND inferred_onset_hour IS NOT NULL
+           AND icu_los_hour<inferred_onset_hour
+           AND icu_los_hour>=inferred_onset_hour-6
+       ) AS first_alert_in_6h_window
 FROM clinical.risk_predictions
 GROUP BY patient_id,model_version;
 
