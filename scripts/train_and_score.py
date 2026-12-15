@@ -60,7 +60,7 @@ def main():
       Xva_scaled=scaler.transform(Xva)
       Xte_scaled=scaler.transform(Xte)
       logistic=LogisticRegression(C=0.1,class_weight="balanced",solver="lbfgs",
-          max_iter=150,random_state=42,n_jobs=-1)
+          max_iter=150,random_state=42)
       logistic.fit(Xtr_scaled,fit.target)
       pva_log=logistic.predict_proba(Xva_scaled)[:,1]
       pte_log=logistic.predict_proba(Xte_scaled)[:,1]
