@@ -125,7 +125,7 @@ def main():
         ax.set_title(f"{label} · Patient {int(x.iloc[i].Patient_ID)} · ICU hour {int(x.iloc[i].Hour)}")
         ax.set_xlabel("Cumulative SHAP contribution (raw model score)")
         case_summary.append({"case_type":label,"patient_id":int(x.iloc[i].Patient_ID),
-          "hour":int(x.iloc[i].Hour),"risk_probability":float(x.iloc[i].risk_probability)}));
+          "hour":int(x.iloc[i].Hour),"risk_probability":float(x.iloc[i].risk_probability)});
       fig.suptitle("F12 — Patient-hour SHAP case studies (top 12 contributions)")
       fig.tight_layout(); fig.savefig(figure_dir/"F12_shap_patient_cases.png",dpi=200,bbox_inches="tight"); plt.close(fig)
     else: case_summary=[]
