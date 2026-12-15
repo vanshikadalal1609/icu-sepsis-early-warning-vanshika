@@ -4,21 +4,29 @@
 
 This repository contains a reproducible research prototype using the public PhysioNet/CinC Challenge 2019 hourly ICU training cohort. It estimates whether a patient's inferred sepsis onset falls within the next six hours. It is **not a medical device** and must never be used for diagnosis, treatment, alarm routing, or real-patient prioritization.
 
-## Historical baseline results — pre-refactor
+## Fresh local model reproduction — default untuned LightGBM
 
-The uploaded CSV contains **1,552,210 hourly rows from 40,336 patients**; **2,932 patients** have at least one positive `SepsisLabel`. For a laptop-scale experiment, a seeded, stratified sample of 15,000 patients was split by patient into 10,500 train, 2,250 validation, and 2,250 test patients. Training-only negative downsampling was used. The latest pipeline selects the LightGBM operating threshold on validation by maximizing the official PhysioNet normalized utility subject to at least 90% specificity. It also reports separate 90% and 95% specificity operating points. The historical table below predates the current full-timeline utility pipeline.
+A fresh local reproduction was run on the uploaded CSV using the repository's seeded 15,000-patient sample, patient-level 10,500 / 2,250 / 2,250 split, 250,000-row training cap, 125 engineered predictors and default LightGBM settings (early stopping at iteration 252). The recommended threshold was selected on validation only by maximizing official PhysioNet normalized utility subject to at least 90% specificity. The full reproduction and uncertainty results are documented in [LOCAL_MODEL_REPRODUCTION.md](reports/LOCAL_MODEL_REPRODUCTION.md).
 
 | Held-out metric | Result |
 |---|---:|
-| PR-AUC | **0.0762** |
-| ROC-AUC | **0.8431** |
-| Sensitivity | **51.0%** |
-| Specificity | **92.6%** |
-| Precision | **7.5%** |
-| Brier score | **0.0113** |
-| Alert episode starts / 100 patient-days | **35.3** |
+| PR-AUC | **0.0747** |
+| Patient-bootstrap PR-AUC 95% CI | 0.0606–0.1013 |
+| ROC-AUC | **0.8437** |
+| Sensitivity | **44.3%** |
+| Specificity | **94.6%** |
+| Precision | **8.8%** |
+| Brier score | **0.0114** |
+| Official normalized utility | **0.3775** |
+| Official utility patient-bootstrap 95% CI | 0.3252–0.4404 |
+| Six-hour-window patient detection | **60.7% (99 / 163)** |
+| Median six-hour-window lead time | **6.0 h (IQR 5.0–6.0; n=99)** |
+| Alert episodes / 100 full monitored patient-days | **28.2** |
+| Episodes in never-septic patients | **61.7%** |
 
-These are measured results from the previously completed baseline run, not targets. After the current temporal-feature and gap-aware alert-burden corrections, rerun the training command and replace these baseline figures with the newly generated `artifacts/metrics.json` values before presenting the project as a final model benchmark. The low precision and high alert burden are significant limitations. Performance is internal to a patient-level holdout from the public training cohort; no external-hospital evaluation was performed.
+The model's point estimates exceed both the Logistic Regression and partial NEWS2-inspired baselines. The LightGBM confidence intervals do not overlap the partial NEWS2 proxy intervals for PR-AUC or normalized utility; they do overlap the Logistic Regression intervals, so the two ML models are not clearly separated statistically. The partial NEWS2-inspired score is not the validated NEWS2 instrument.
+
+**Reproduction caveat:** this is a fresh local reproduction of the committed sampling, feature, split and model settings, not yet the final output of the repository's complete end-to-end runner. Run `bash scripts/run_pipeline.sh` to regenerate the official artifacts, figures and final benchmark. The model is still low precision and generates a substantial share of alert episodes in never-septic patients. This remains a research-only result on an internal holdout; no external-hospital or prospective evaluation has been performed.
 
 ## Target definition and leakage controls
 
@@ -41,7 +49,7 @@ Patients are split before model fitting. Forward fill is within patient only, li
 - `dashboard/app.py` — Streamlit retrospective ward census, triage board, organ-system flags, threshold replay and patient bedside drill-down.
 - `sql/` — PostgreSQL staging/normalized clinical schemas, transactional load, seven clinical queries, materialized views and refresh script.
 - `docs/MODEL_CARD.md` and `docs/TECHNICAL_NOTES.md` — use restrictions, methodology, limitations.
-- `reports/` — EDA summary and subgroup audit artifacts.
+- `reports/` — EDA summary, subgroup audit and [fresh local model reproduction](reports/LOCAL_MODEL_REPRODUCTION.md).
 
 ## PostgreSQL warehouse
 
