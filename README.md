@@ -35,7 +35,7 @@ Patients are split before model fitting. Forward fill is within patient only, li
 - `scripts/load_postgres.py` — chunked CSV loader and normalized PostgreSQL warehouse reconciliation.
 - `scripts/vendor/evaluate_sepsis_score.py` — official PhysioNet/CinC 2019 evaluator (BSD-2-Clause).
 - `dashboard/app.py` — Streamlit retrospective risk console with calibration, precision-recall, subgroup and patient-driver diagnostics.
-- `sql/` — PostgreSQL staging/analytics schema, six example queries, materialized views.
+- `sql/` — PostgreSQL staging/normalized clinical schemas, transactional load, seven clinical queries, materialized views.
 - `docs/MODEL_CARD.md` and `docs/TECHNICAL_NOTES.md` — use restrictions, methodology, limitations.
 - `reports/` — EDA summary and subgroup audit artifacts.
 
