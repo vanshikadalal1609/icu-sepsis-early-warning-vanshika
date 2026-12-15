@@ -4,7 +4,7 @@
 
 This repository contains a reproducible research prototype using the public PhysioNet/CinC Challenge 2019 hourly ICU training cohort. It estimates whether a patient's inferred sepsis onset falls within the next six hours. It is **not a medical device** and must never be used for diagnosis, treatment, alarm routing, or real-patient prioritization.
 
-## Measured baseline results
+## Historical baseline results — pre-refactor
 
 The uploaded CSV contains **1,552,210 hourly rows from 40,336 patients**; **2,932 patients** have at least one positive `SepsisLabel`. For a laptop-scale experiment, a seeded, stratified sample of 15,000 patients was split by patient into 10,500 train, 2,250 validation, and 2,250 test patients. Training-only negative downsampling was used. The latest pipeline selects the LightGBM operating threshold on validation by maximizing the official PhysioNet normalized utility subject to at least 90% specificity. It also reports separate 90% and 95% specificity operating points. The historical table below predates the current full-timeline utility pipeline.
 
