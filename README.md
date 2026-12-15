@@ -81,7 +81,7 @@ Place the authorized combined training CSV at `data/raw/Dataset.csv` (the datase
 
 ```bash
 # Optional: tune LightGBM with Optuna and patient-grouped CV before final training
-RUN_TUNING=1 OPTUNA_TRIALS=20 bash scripts/run_pipeline.sh
+RUN_TUNING=1 OPTUNA_TRIALS=10 TUNING_PATIENTS=5000 bash scripts/run_pipeline.sh
 
 # Recommended default pipeline (uses tuned params if artifacts/best_params.json exists)
 bash scripts/run_pipeline.sh
