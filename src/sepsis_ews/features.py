@@ -12,7 +12,10 @@ def engineer_features(frame: pd.DataFrame, fill_limit: int = 6) -> pd.DataFrame:
     # Missingness is captured before patient-local, past-only LOCF.
     for col in numeric:
         x[f"{col}_missing"]=x[col].isna().astype("int8")
-    x[numeric]=x.groupby("Patient_ID",sort=False)[numeric].ffill(limit=fill_limit)
+    hour_gap=x.groupby("Patient_ID",sort=False)["Hour"].diff().ne(1)
+    x["_timeline_segment"]=hour_gap.groupby(x["Patient_ID"],sort=False).cumsum()
+    x[numeric]=x.groupby(["Patient_ID","_timeline_segment"],sort=False)[numeric].ffill(limit=fill_limit)
+    x=x.drop(columns="_timeline_segment")
 
     # Oxygenation ratios use FiO2 as a fraction. PaO2 is not available; do not create P/F.
     if "O2Sat" in x and "FiO2" in x:
