@@ -45,24 +45,24 @@ def news2_proxy_score(frame, minimum_components=4):
     supplemental-oxygen proxy. Rows with fewer than minimum_components observed
     components are returned as missing rather than assigned an artificially low score.
     """
-    def score_column(name, conditions, choices):
+    def score_column(name, conditions, choices, default=0):
         values=pd.to_numeric(frame[name],errors="coerce")
-        result=pd.Series(np.select(conditions,choices,default=0),index=frame.index,dtype="float64")
+        result=pd.Series(np.select(conditions,choices,default=default),index=frame.index,dtype="float64")
         return result.where(values.notna())
 
     components={}
     if "HR" in frame:
         v=pd.to_numeric(frame.HR,errors="coerce")
-        components["hr"]=score_column("HR",[v<=40,v<=50,v<=90,v<=110,v<=130],[3,1,0,1,2])
+        components["hr"]=score_column("HR",[v<=40,v<=50,v<=90,v<=110,v<=130],[3,1,0,1,2],default=3)
     if "SBP" in frame:
         v=pd.to_numeric(frame.SBP,errors="coerce")
         components["sbp"]=score_column("SBP",[v<=90,v<=100,v<=110,v>=220],[3,2,1,3])
     if "Resp" in frame:
         v=pd.to_numeric(frame.Resp,errors="coerce")
-        components["resp"]=score_column("Resp",[v<=8,v<=11,v<=20,v<=24],[3,1,0,2])
+        components["resp"]=score_column("Resp",[v<=8,v<=11,v<=20,v<=24],[3,1,0,2],default=3)
     if "Temp" in frame:
         v=pd.to_numeric(frame.Temp,errors="coerce")
-        components["temp"]=score_column("Temp",[v<=35,v<=36,v<=38,v<=39],[3,1,0,1])
+        components["temp"]=score_column("Temp",[v<=35,v<=36,v<=38,v<=39],[3,1,0,1],default=2)
     if "O2Sat" in frame:
         v=pd.to_numeric(frame.O2Sat,errors="coerce")
         components["spo2"]=score_column("O2Sat",[v<=91,v<=93,v<=95],[3,2,1])
