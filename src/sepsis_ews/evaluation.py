@@ -159,4 +159,3 @@ def clinical_event_metrics(frame, probabilities, threshold):
         "false_alert_hours_per_100_never_septic_patient_days":float(100*never_alerts/max(never_patient_days,1e-9)),
         "all_alert_patient_hours":total_alerts
     }
-    }
