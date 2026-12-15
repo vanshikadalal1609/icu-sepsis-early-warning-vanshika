@@ -8,7 +8,8 @@
 5. Add SpO2/FiO2 and SaO2/FiO2 oxygenation proxies (FiO2 is normalized to a fraction; no PaO2/PF ratio is constructed), plus six-hour changes for selected vital signs/labs only when the previous comparison is exactly six elapsed hours earlier.
 6. Split at patient level, fit median imputation on training only, and train LightGBM.
 7. Compare a scaled Logistic Regression baseline and a partial NEWS2-inspired score with thresholds selected on validation only; the latter omits consciousness/GCS and uses FiO2 as an imperfect oxygen-support proxy.
-8. Choose the LightGBM alert threshold on validation only; report held-out metrics with patient-cluster bootstrap confidence intervals, patient-hour alert burden, and alert episode starts (a missing-hour gap resets an episode).
+8. Keep inferred onset hour as evaluation-only metadata, never a predictor; report patient-level detection rate, lead time, and never-septic false-alert share.
+9. Choose the LightGBM alert threshold on validation only; report held-out metrics with patient-cluster bootstrap confidence intervals, patient-hour alert burden, and alert episode starts (a missing-hour gap resets an episode).
 
 ## Resource profile
 Default run samples 15,000 patients and caps the training matrix. Increase cohort size only after assessing RAM. For a full cohort run, memory optimization and chunked feature materialization to Parquet are recommended.
