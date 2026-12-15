@@ -78,6 +78,12 @@ def test_patient_detection_and_lead_time_metrics():
       "target":[1,1,0,0],"onset_hour":[10,10,None,None]})
     result=clinical_event_metrics(d,[.9,.1,.8,.1],.5)
     assert result["septic_patients"]==1
-    assert result["detected_septic_patients_within_six_hour_window"]==1
+    assert result["detected_septic_patients_by_onset"]==1
     assert result["median_lead_time_hours"]==pytest.approx(2.0)
     assert result["false_alert_share_of_all_alert_hours"]==pytest.approx(.5)
+
+def test_alert_burden_reports_never_septic_episode_share():
+    result=alert_burden([1,1,2,2],[0,1,0,1],[.9,.9,.9,.9],.5,[0,0,1,1])
+    assert result["alert_episode_starts"]==2
+    assert result["never_septic_episode_starts"]==1
+    assert result["pct_episodes_in_never_septic_patients"]==pytest.approx(50.0)
