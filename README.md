@@ -29,7 +29,8 @@ Patients are split before model fitting. Forward fill is within patient only, li
 ## Repository map
 
 - `src/sepsis_ews/` — reusable validation, feature, split, model, evaluation, and explanation modules.
-- `scripts/train_and_score.py` — seeded cohort sampling and LightGBM training/evaluation.
+- `scripts/train_and_score.py` — seeded cohort sampling, model comparisons and full-timeline official evaluation.
+- `scripts/tune_model.py` — Optuna tuning with StratifiedGroupKFold on training patients only.
 - `scripts/run_eda.py` — cohort profile and reproducible figures.
 - `scripts/bias_audit.py` — descriptive age, gender and ICU-unit-flag subgroup audit.
 - `scripts/load_postgres.py` — chunked source CSV loader and normalized PostgreSQL warehouse reconciliation.
@@ -69,7 +70,10 @@ pip install -e '.[dev]'
 Place the authorized combined training CSV at `data/raw/Dataset.csv` (the dataset is deliberately not committed).
 
 ```bash
-# Recommended: run training, EDA, subgroup audit, explanations and tests in sequence
+# Optional: tune LightGBM with Optuna and patient-grouped CV before final training
+RUN_TUNING=1 OPTUNA_TRIALS=20 bash scripts/run_pipeline.sh
+
+# Recommended default pipeline (uses tuned params if artifacts/best_params.json exists)
 bash scripts/run_pipeline.sh
 
 # Or run individual stages:
@@ -83,7 +87,7 @@ streamlit run dashboard/app.py
 pytest -q
 ```
 
-For larger cohorts, raise `--patients` only after checking available memory. The default cohort is a reproducible laptop-friendly sample, not the full 40,336-patient cohort.
+For final confidence intervals, use `BOOTSTRAP_REPS=1000 bash scripts/run_pipeline.sh` after tuning. For larger cohorts, raise `--patients` only after checking available memory. The default cohort is a reproducible laptop-friendly sample, not the full 40,336-patient cohort.
 
 ## PostgreSQL
 
