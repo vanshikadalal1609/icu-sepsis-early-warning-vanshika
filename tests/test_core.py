@@ -1,5 +1,10 @@
 import pandas as pd
 import pytest
+import numpy as np
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
+from train_and_score import official_utility
 from sepsis_ews.cleaning import validate_frame, make_six_hour_target
 from sepsis_ews.features import engineer_features
 from sepsis_ews.splitting import split_patient_ids
@@ -87,3 +92,10 @@ def test_alert_burden_reports_never_septic_episode_share():
     assert result["alert_episode_starts"]==2
     assert result["never_septic_episode_starts"]==1
     assert result["pct_episodes_in_never_septic_patients"]==pytest.approx(50.0)
+
+def test_official_physionet_evaluator_accepts_full_patient_timelines():
+    d=pd.DataFrame({"Patient_ID":[1,1,1,2,2],"Hour":[0,1,2,0,1],
+      "SepsisLabel":[0,0,1,0,0]})
+    result=official_utility(d,[.1,.2,.8,.1,.1],.5)
+    assert "normalized_utility" in result
+    assert np.isfinite(result["normalized_utility"])
