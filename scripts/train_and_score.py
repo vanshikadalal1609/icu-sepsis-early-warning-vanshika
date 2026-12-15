@@ -242,6 +242,8 @@ def main():
     joblib.dump({"model":model,"imputer":imputer,"features":features,"threshold":threshold},out/"model.joblib")
     pred=test_all[["Patient_ID","Hour","SepsisLabel","target","onset_hour","post_onset"]].copy()
     pred["risk_probability"]=pte_full
+    pred["alert_threshold"]=threshold
+    pred["model_version"]="lightgbm_v1"
     pred.to_csv(out/"test_predictions.csv",index=False)
     pd.DataFrame({"feature":features,"importance":model.feature_importances_}).sort_values(
        "importance",ascending=False).to_csv(out/"feature_importance.csv",index=False)
