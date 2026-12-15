@@ -98,7 +98,7 @@ def main():
     for section,title in [("by_age_group","Age group"),("by_gender","Gender"),
                           ("by_icu_unit","ICU unit")]:
         lines += [f"## {title}","","| Group | Patients | Patient-hours | Prevalence | AUROC (95% CI) | Sensitivity (95% CI) | PR-AUC | Specificity | Precision |",
-                  "|---|---:|---:|---:|---:|---:|---:|---:|"]
+                  "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
         for group,values in report[section].items():
             def pct(value):
                 return "n/a" if value is None else f"{value:.3f}"
