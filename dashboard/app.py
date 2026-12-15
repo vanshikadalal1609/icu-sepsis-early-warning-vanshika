@@ -54,6 +54,9 @@ if test_metrics:
         display=f"{value:.3f}" if key=="official_utility" and value is not None else (f"{value:.1%}" if value is not None else "n/a")
         col.metric(label,display)
     st.caption("Metrics are retrospective and use the validation-selected threshold. The sidebar threshold changes only the displayed flags; it does not recompute or retune reported test metrics.")
+    utility_ci=metrics.get("official_test_utility_confidence_intervals",{})
+    if utility_ci.get("lower_95") is not None:
+        st.caption(f"Official normalized utility — patient-bootstrap 95% CI: {utility_ci['lower_95']:.3f}–{utility_ci['upper_95']:.3f} ({utility_ci['replicates']} resamples)")
     ci=metrics.get("test_confidence_intervals",{}).get("intervals",{})
     if ci:
         def interval_text(name):
