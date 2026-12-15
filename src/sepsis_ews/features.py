@@ -13,6 +13,11 @@ def engineer_features(frame: pd.DataFrame, fill_limit: int = 6) -> pd.DataFrame:
         x[f"{col}_missing"] = x[col].isna().astype("int8")
     x[numeric] = x.groupby("Patient_ID", sort=False)[numeric].ffill(limit=fill_limit)
     # A six-row lag is not necessarily six elapsed hours when records are irregular.
+    # Oxygenation proxies use FiO2 as a fraction; no PaO2/PF ratio is available.
+    if "O2Sat" in x and "FiO2" in x:
+        x["SpO2_FiO2_ratio"] = x["O2Sat"] / x["FiO2"].where(x["FiO2"] > 0)
+    if "SaO2" in x and "FiO2" in x:
+        x["SaO2_FiO2_ratio"] = x["SaO2"] / x["FiO2"].where(x["FiO2"] > 0)
     grouped = x.groupby("Patient_ID", sort=False)
     lag_hour = grouped["Hour"].shift(6)
     for col in ROLLING_VARS:
