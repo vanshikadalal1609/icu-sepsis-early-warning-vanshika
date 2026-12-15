@@ -52,6 +52,8 @@ def main():
                     raise ValueError(f"Dataset is missing expected columns: {sorted(missing)}")
                 clean=validate_frame(chunk)
                 clean=clean.rename(columns=COLUMN_MAP)[TARGET_COLUMNS]
+                for integer_col in ["patient_id","hour","sepsis_label","gender","unit1","unit2"]:
+                    clean[integer_col]=clean[integer_col].astype("Int64")
                 buffer=StringIO()
                 clean.to_csv(buffer,index=False,header=True,na_rep="")
                 with cur.copy(copy_stmt) as copy:
