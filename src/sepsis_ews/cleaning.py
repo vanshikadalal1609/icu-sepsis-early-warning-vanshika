@@ -26,9 +26,9 @@ def make_six_hour_target(df: pd.DataFrame, horizon: int = 6) -> pd.DataFrame:
         raise ValueError("horizon must be a positive integer")
     x = df.copy()
     first_positive = x.loc[x["SepsisLabel"].eq(1)].groupby("Patient_ID")["Hour"].min() + 6
-    x["__onset"] = x["Patient_ID"].map(first_positive)
-    x["target"] = (x["__onset"].notna() & (x["Hour"] < x["__onset"]) &
-                   (x["Hour"] + horizon >= x["__onset"])).astype("int8")
-    # Never score rows at or after the inferred onset.
-    keep = x["__onset"].isna() | (x["Hour"] < x["__onset"])
-    return x.loc[keep].drop(columns="__onset").reset_index(drop=True)
+    x["onset_hour"] = x["Patient_ID"].map(first_positive)
+    x["target"] = (x["onset_hour"].notna() & (x["Hour"] < x["onset_hour"]) &
+                   (x["Hour"] + horizon >= x["onset_hour"])).astype("int8")
+    # Keep inferred onset as evaluation metadata, never as a model predictor.
+    keep = x["onset_hour"].isna() | (x["Hour"] < x["onset_hour"])
+    return x.loc[keep].reset_index(drop=True)
