@@ -99,3 +99,24 @@ def test_official_physionet_evaluator_accepts_full_patient_timelines():
     result=official_utility(d,[.1,.2,.8,.1,.1],.5)
     assert "normalized_utility" in result
     assert np.isfinite(result["normalized_utility"])
+
+def test_physiology_features_and_past_only_rolling_windows():
+    d=pd.DataFrame({"Patient_ID":[1]*6,"Hour":list(range(6)),"SepsisLabel":[0]*6,
+      "HR":[100.0]*6,"SBP":[90.0]*6,"DBP":[60.0]*6,"MAP":[60.0]*6,
+      "Resp":[22.0]*6,"Temp":[39.0]*6,"WBC":[13.0]*6,"PaCO2":[30.0]*6,
+      "Lactate":[3.0]*6,"O2Sat":[88.0]*6,"FiO2":[.5]*6,
+      "Creatinine":[2.1]*6,"Platelets":[80.0]*6,"Bilirubin_total":[3.0]*6})
+    z=engineer_features(validate_frame(d))
+    last=z.iloc[-1]
+    assert last.qsofa_proxy_score==pytest.approx(2.0)
+    assert last.sirs_proxy_score==pytest.approx(4.0)
+    assert last.shock_index==pytest.approx(100/90)
+    assert last.pulse_pressure==pytest.approx(30.0)
+    assert last.HR_rolling_mean_6h==pytest.approx(100.0)
+    assert pd.isna(z.iloc[4].HR_rolling_mean_6h)
+    assert last.cardiovascular_flag==1
+    assert last.respiratory_flag==1
+    assert last.renal_flag==1
+    assert last.coagulation_flag==1
+    assert last.hepatic_flag==1
+    assert last.hypoperfusion_flag==1
