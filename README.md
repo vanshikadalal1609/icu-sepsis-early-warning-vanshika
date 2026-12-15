@@ -32,10 +32,11 @@ Patients are split before model fitting. Forward fill is within patient only, li
 - `scripts/train_and_score.py` — seeded cohort sampling and LightGBM training/evaluation.
 - `scripts/run_eda.py` — cohort profile and reproducible figures.
 - `scripts/bias_audit.py` — descriptive age, gender and ICU-unit-flag subgroup audit.
-- `scripts/load_postgres.py` — chunked CSV loader and normalized PostgreSQL warehouse reconciliation.
+- `scripts/load_postgres.py` — chunked source CSV loader and normalized PostgreSQL warehouse reconciliation.
+- `scripts/load_predictions_postgres.py` — chunked held-out prediction loader into the clinical risk table.
 - `scripts/vendor/evaluate_sepsis_score.py` — official PhysioNet/CinC 2019 evaluator (BSD-2-Clause).
 - `dashboard/app.py` — Streamlit retrospective risk console with calibration, precision-recall, subgroup and patient-driver diagnostics.
-- `sql/` — PostgreSQL staging/normalized clinical schemas, transactional load, seven clinical queries, materialized views.
+- `sql/` — PostgreSQL staging/normalized clinical schemas, transactional load, seven clinical queries, materialized views and refresh script.
 - `docs/MODEL_CARD.md` and `docs/TECHNICAL_NOTES.md` — use restrictions, methodology, limitations.
 - `reports/` — EDA summary and subgroup audit artifacts.
 
