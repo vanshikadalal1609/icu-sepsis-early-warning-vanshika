@@ -65,7 +65,9 @@ def main():
             staging_rows,patients=cur.fetchone()
             cur.execute("SELECT COUNT(*) FROM clinical.hourly_vitals")
             clinical_rows=cur.fetchone()[0]
-            if staging_rows!=clinical_rows:
-                raise RuntimeError(f"Reconciliation failed: staging={staging_rows}, clinical={clinical_rows}")
-            print(f"Load complete: {staging_rows:,} patient-hours, {patients:,} patients; normalized rows reconciled.")
+            cur.execute("SELECT COUNT(*) FROM clinical.hourly_labs")
+            lab_rows=cur.fetchone()[0]
+            if staging_rows!=clinical_rows or staging_rows!=lab_rows:
+                raise RuntimeError(f"Reconciliation failed: staging={staging_rows}, vitals={clinical_rows}, labs={lab_rows}")
+            print(f"Load complete: {staging_rows:,} patient-hours, {patients:,} patients; vitals and labs reconciled.")
 if __name__=="__main__": main()
