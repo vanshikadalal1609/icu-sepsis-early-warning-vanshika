@@ -1,0 +1,23 @@
+# Technical Notes
+
+## Data pipeline
+1. Validate patient ID, hour, binary outcome, duplicate patient-hour keys, and FiO2 representation.
+2. Infer onset from first positive SepsisLabel hour + six hours.
+3. Define a forward six-hour onset window and remove post-onset hours.
+4. Create missingness indicators before patient-local forward fill (maximum six hours); no backward fill.
+5. Add six-hour change features for selected vital signs/labs.
+6. Split at patient level, fit median imputation on training only, and train LightGBM.
+7. Choose the alert threshold on validation only; report test metrics and alert episode starts.
+
+## Resource profile
+Default run samples 15,000 patients and caps the training matrix. Increase cohort size only after assessing RAM. For a full cohort run, memory optimization and chunked feature materialization to Parquet are recommended.
+
+## Interpretation
+Global feature importance is available in artifacts/feature_importance.csv. The model is tree-based and predictions are not causal explanations. For bedside-level driver attribution, use SHAP on a separately selected validation/test subset and inspect feature direction and data quality.
+
+## Data leakage checklist
+- Patient IDs are used only for grouping/splitting, never as features.
+- Hour is used to sort and infer event timing, not as a feature in the default model.
+- No backward fill, cross-patient imputation, or post-onset rows.
+- Threshold chosen without test data.
+- Never use test metrics to tune features or hyperparameters.
