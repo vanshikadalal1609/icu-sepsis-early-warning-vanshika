@@ -113,7 +113,7 @@ def clinical_event_metrics(frame, probabilities, threshold):
     z["alert"]=np.asarray(probabilities)>=threshold
     septic=z[z.onset_hour.notna()]
     never=z[z.onset_hour.isna()]
-    event_rows=septic[septic.target.eq(1)]
+    event_rows=septic[septic.Hour<=septic.onset_hour]
     detected=[]
     for patient_id,rows in event_rows[event_rows.alert].groupby("Patient_ID",sort=False):
         onset=float(rows.onset_hour.iloc[0])
@@ -128,7 +128,9 @@ def clinical_event_metrics(frame, probabilities, threshold):
         "septic_patients":septic_patients,
         "detected_septic_patients_within_six_hour_window":detected_patients,
         "patient_level_detection_rate":float(detected_patients/max(septic_patients,1)),
+        "lead_time_patients":int(len(detected)),
         "median_lead_time_hours":float(np.median(detected)) if detected else None,
+        "lead_time_iqr_hours":[float(np.percentile(detected,25)),float(np.percentile(detected,75))] if detected else None,
         "mean_lead_time_hours":float(np.mean(detected)) if detected else None,
         "never_septic_patients":int(never.Patient_ID.nunique()),
         "alert_hours_in_never_septic_patients":never_alerts,
