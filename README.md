@@ -18,13 +18,13 @@ The uploaded CSV contains **1,552,210 hourly rows from 40,336 patients**; **2,93
 | Brier score | **0.0113** |
 | Alert episode starts / 100 patient-days | **35.3** |
 
-These are measured results, not targets. The low precision and high alert burden are significant limitations. Performance is internal to a patient-level holdout from the public training cohort; no external-hospital evaluation was performed.
+These are measured results from the previously completed baseline run, not targets. After the current temporal-feature and gap-aware alert-burden corrections, rerun the training command and replace these baseline figures with the newly generated `artifacts/metrics.json` values before presenting the project as a final model benchmark. The low precision and high alert burden are significant limitations. Performance is internal to a patient-level holdout from the public training cohort; no external-hospital evaluation was performed.
 
 ## Target definition and leakage controls
 
 PhysioNet `SepsisLabel=1` begins six hours before the annotated onset. We infer onset as the first positive-label hour plus six. A row is positive when onset is after the current hour and no more than six hours ahead; rows at or after inferred onset are excluded. This is a six-hour event-window task, **not** an exact reproduction of the original challenge's 6–12-hour scoring task.
 
-Patients are split before model fitting. Forward fill is within patient only, limited to six hours, and never backfills. Missingness indicators are created before imputation. The median imputer is fitted on train only. Validation and test rows are not downsampled. The alert threshold is selected on validation only. `Patient_ID` and `Hour` are metadata, never predictors.
+Patients are split before model fitting. Forward fill is within patient only, limited to six rows, and never backfills. Missingness indicators are created before imputation. Six-hour deltas are emitted only when the comparison row is exactly six elapsed hours earlier (not merely six records earlier). Alert episodes restart after a gap in hourly observations; monitored patient-days use observed patient-hours. The median imputer is fitted on train only. Validation and test rows are not downsampled. The alert threshold is selected on validation only. `Patient_ID` and `Hour` are metadata, never predictors.
 
 ## Repository map
 
@@ -53,6 +53,7 @@ Place the authorized combined training CSV at `data/raw/Dataset.csv` (the datase
 python scripts/train_and_score.py --data data/raw/Dataset.csv --output artifacts --patients 15000
 python scripts/run_eda.py --data data/raw/Dataset.csv
 python scripts/bias_audit.py --data data/raw/Dataset.csv
+python scripts/explain_model.py --data data/raw/Dataset.csv --artifacts artifacts
 streamlit run dashboard/app.py
 pytest -q
 ```
