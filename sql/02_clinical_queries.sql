@@ -27,6 +27,7 @@ WITH ordered AS (
           PARTITION BY patient_id,model_version ORDER BY icu_los_hour
         ) AS prior_alert
  FROM clinical.risk_predictions
+ WHERE inferred_onset_hour IS NULL OR icu_los_hour<inferred_onset_hour
 ), episodes AS (
  SELECT *, (is_alert AND (NOT prior_alert OR icu_los_hour<>prior_hour+1)) AS episode_start
  FROM ordered
@@ -37,7 +38,7 @@ GROUP BY patient_id,model_version ORDER BY episode_starts DESC;
 
 -- 4. Alert burden by ICU length-of-stay hour and model.
 SELECT model_version,icu_los_hour,
-       COUNT(*) FILTER (WHERE risk_probability>=alert_threshold) AS alert_patient_hours,
+       COUNT(*) FILTER (WHERE risk_probability>=alert_threshold\n         AND (inferred_onset_hour IS NULL OR icu_los_hour<inferred_onset_hour)) AS alert_patient_hours,
        COUNT(DISTINCT patient_id) AS patients_observed
 FROM clinical.risk_predictions
 GROUP BY model_version,icu_los_hour ORDER BY model_version,icu_los_hour;
@@ -68,13 +69,15 @@ SELECT threshold,
        COUNT(*) FILTER (WHERE NOT flagged AND target=1) AS false_negative_hours
 FROM scored GROUP BY threshold ORDER BY threshold;
 
--- 7. Patient-level detection and lead time at or before inferred onset.
+-- 7. Patient-level detection and lead time inside the six-hour prediction window.
 WITH patient_events AS (
   SELECT patient_id,model_version,
          MAX(inferred_onset_hour) AS inferred_onset_hour,
          MIN(icu_los_hour) FILTER (
            WHERE risk_probability>=alert_threshold
-             AND (inferred_onset_hour IS NULL OR icu_los_hour<=inferred_onset_hour)
+             AND inferred_onset_hour IS NOT NULL
+             AND icu_los_hour<inferred_onset_hour
+             AND icu_los_hour>=inferred_onset_hour-6
          ) AS first_alert_by_onset
   FROM clinical.risk_predictions
   GROUP BY patient_id,model_version
