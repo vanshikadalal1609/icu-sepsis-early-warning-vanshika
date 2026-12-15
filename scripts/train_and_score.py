@@ -85,7 +85,7 @@ def main():
     ap.add_argument("--patients",type=int,default=15000)
     ap.add_argument("--max-train-rows",type=int,default=250000)
     ap.add_argument("--skip-logistic",action="store_true",help="Skip the scaled logistic-regression baseline")
-    ap.add_argument("--bootstrap-reps",type=int,default=100,help="Patient-cluster bootstrap replicates for LightGBM test metrics")
+    ap.add_argument("--bootstrap-reps",type=int,default=200,help="Patient-cluster bootstrap replicates for LightGBM test metrics")
     args=ap.parse_args(); out=Path(args.output); out.mkdir(parents=True,exist_ok=True)
     raw=validate_frame(sample_patients(args.data,args.patients,42))
     print(f"Loaded sample: {raw.Patient_ID.nunique():,} patients, {len(raw):,} rows")
@@ -128,7 +128,9 @@ def main():
         pva_log_full=logistic.predict_proba(Xva_full_scaled)[:,1]
         pte_log_full=logistic.predict_proba(Xte_full_scaled)[:,1]
         log_threshold=threshold_for_specificity(valid.target,pva_log,.90)
+        logistic_ci=patient_bootstrap_ci(test.target,pte_log,test.Patient_ID,log_threshold,args.bootstrap_reps)
         logistic_report={"threshold":float(log_threshold),
+            "test_confidence_intervals":logistic_ci,
             "validation":metrics(valid.target,pva_log,log_threshold),
             "test":metrics(test.target,pte_log,log_threshold),
             "official_validation_metrics":official_utility(valid_all,pva_log_full,log_threshold),
@@ -179,6 +181,7 @@ def main():
           "mean_observed_components_test":float(news_test_components.mean()),
           "threshold":float(news_threshold),
           "test":metrics(test.loc[news_test_mask,"target"],(news_test.loc[news_test_mask]/16.0),news_threshold),
+          "test_confidence_intervals":patient_bootstrap_ci(test.loc[news_test_mask,"target"],(news_test.loc[news_test_mask]/16.0),test.loc[news_test_mask,"Patient_ID"],news_threshold,args.bootstrap_reps),
           "official_validation_metrics":official_utility(valid_all,news_valid_full_probability,news_threshold),
           "official_test_metrics":official_utility(test_all,news_test_full_probability,news_threshold)}
 
