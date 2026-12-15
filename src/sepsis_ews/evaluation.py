@@ -76,3 +76,31 @@ def news2_proxy_score(frame, minimum_components=4):
     observed=matrix.notna().sum(axis=1).astype("int8")
     score=matrix.sum(axis=1,min_count=minimum_components).where(observed>=minimum_components)
     return score,observed
+
+def patient_bootstrap_ci(y, probabilities, patient_ids, threshold, n_boot=100, seed=42):
+    """Percentile confidence intervals using patient-cluster bootstrap resampling."""
+    y=np.asarray(y,dtype=int)
+    probabilities=np.asarray(probabilities,dtype=float)
+    patient_ids=np.asarray(patient_ids)
+    if not (len(y)==len(probabilities)==len(patient_ids)):
+        raise ValueError("y, probabilities, and patient_ids must have equal lengths")
+    unique, inverse=np.unique(patient_ids,return_inverse=True)
+    rows_by_patient=[np.flatnonzero(inverse==i) for i in range(len(unique))]
+    rng=np.random.default_rng(seed)
+    names=["pr_auc","roc_auc","sensitivity","specificity","precision","brier"]
+    samples={name:[] for name in names}
+    for _ in range(n_boot):
+        draw=rng.integers(0,len(unique),size=len(unique))
+        indices=np.concatenate([rows_by_patient[i] for i in draw])
+        result=metrics(y[indices],probabilities[indices],threshold)
+        for name in names:
+            value=result[name]
+            if value is not None and np.isfinite(value):
+                samples[name].append(float(value))
+    intervals={}
+    for name,values in samples.items():
+        intervals[name]=({"lower_95":float(np.percentile(values,2.5)),
+                          "upper_95":float(np.percentile(values,97.5))}
+                         if values else {"lower_95":None,"upper_95":None})
+    return {"method":"patient-cluster bootstrap percentile interval",
+            "replicates":int(n_boot),"patients":int(len(unique)),"intervals":intervals}
