@@ -16,7 +16,7 @@ from sepsis_ews.evaluation import (metrics, threshold_for_specificity, alert_bur
 
 # Official PhysioNet/CinC 2019 evaluator, retained under its BSD-2-Clause license.
 sys.path.insert(0,str(Path(__file__).resolve().parent/"vendor"))
-from evaluate_sepsis_score import evaluate_sepsis_score
+from evaluate_sepsis_score import evaluate_sepsis_score, compute_prediction_utility
 
 def sample_patients(path, n_patients, seed):
     """Read in chunks, sample patients by patient-level sepsis status, then retrieve all hours."""
@@ -57,6 +57,43 @@ def official_utility(frame, probabilities, threshold):
     return {"official_auroc":float(auroc),"official_auprc":float(auprc),
             "official_accuracy":float(accuracy),"official_f_measure":float(f_measure),
             "normalized_utility":float(utility)}
+
+def patient_bootstrap_official_utility(frame, probabilities, threshold, n_boot=200, seed=42):
+    """Patient-cluster bootstrap CI using the official challenge utility function per patient."""
+    probability_series=pd.Series(np.asarray(probabilities,dtype=float),index=frame.index)
+    components=[]
+    for _,group in frame.sort_values(["Patient_ID","Hour"],kind="mergesort").groupby("Patient_ID",sort=True):
+        labels=group.SepsisLabel.to_numpy(dtype=int)
+        predicted=(probability_series.loc[group.index].to_numpy()>=threshold).astype(int)
+        n=len(labels)
+        best=np.zeros(n,dtype=int)
+        if np.any(labels):
+            dt_early,dt_optimal,dt_late=-12,-6,3
+            t_sepsis=int(np.argmax(labels))-dt_optimal
+            best[max(0,t_sepsis+dt_early):min(t_sepsis+dt_late+1,n)]=1
+        worst=1-best
+        inaction=np.zeros(n,dtype=int)
+        observed_u=compute_prediction_utility(labels,predicted)
+        best_u=compute_prediction_utility(labels,best)
+        inaction_u=compute_prediction_utility(labels,inaction)
+        components.append((observed_u,best_u,inaction_u))
+    values=np.asarray(components,dtype=float)
+    def normalized(sample):
+        observed,best,inaction=values[sample].sum(axis=0)
+        denominator=best-inaction
+        return (observed-inaction)/denominator if denominator else np.nan
+    point=normalized(np.arange(len(values)))
+    rng=np.random.default_rng(seed)
+    stats=[]
+    for _ in range(n_boot):
+        sample=rng.integers(0,len(values),size=len(values))
+        score=normalized(sample)
+        if np.isfinite(score): stats.append(float(score))
+    return {"point_estimate":float(point),
+            "lower_95":float(np.percentile(stats,2.5)) if stats else None,
+            "upper_95":float(np.percentile(stats,97.5)) if stats else None,
+            "method":"patient-cluster bootstrap using official compute_prediction_utility",
+            "replicates":int(n_boot),"patients":int(len(values))}
 
 def select_utility_threshold(valid_full, valid_early, probabilities_full,
                              probabilities_early, specificity_floor=.90):
@@ -129,8 +166,9 @@ def main():
         pte_log_full=logistic.predict_proba(Xte_full_scaled)[:,1]
         log_threshold=threshold_for_specificity(valid.target,pva_log,.90)
         logistic_ci=patient_bootstrap_ci(test.target,pte_log,test.Patient_ID,log_threshold,args.bootstrap_reps)
+        logistic_utility_ci=patient_bootstrap_official_utility(test_all,pte_log_full,log_threshold,args.bootstrap_reps)
         logistic_report={"threshold":float(log_threshold),
-            "test_confidence_intervals":logistic_ci,
+            "test_confidence_intervals":logistic_ci,"official_test_utility_confidence_intervals":logistic_utility_ci,
             "validation":metrics(valid.target,pva_log,log_threshold),
             "test":metrics(test.target,pte_log,log_threshold),
             "official_validation_metrics":official_utility(valid_all,pva_log_full,log_threshold),
@@ -162,6 +200,7 @@ def main():
     event_metrics=clinical_event_metrics(test_all,pte_full,threshold)
     official_validation=official_utility(valid_all,pva_full,threshold)
     official_test=official_utility(test_all,pte_full,threshold)
+    official_test_utility_ci=patient_bootstrap_official_utility(test_all,pte_full,threshold,args.bootstrap_reps)
 
     news_valid,news_valid_components=news2_proxy_score(valid)
     news_test,news_test_components=news2_proxy_score(test)
@@ -183,7 +222,8 @@ def main():
           "test":metrics(test.loc[news_test_mask,"target"],(news_test.loc[news_test_mask]/16.0),news_threshold),
           "test_confidence_intervals":patient_bootstrap_ci(test.loc[news_test_mask,"target"],(news_test.loc[news_test_mask]/16.0),test.loc[news_test_mask,"Patient_ID"],news_threshold,args.bootstrap_reps),
           "official_validation_metrics":official_utility(valid_all,news_valid_full_probability,news_threshold),
-          "official_test_metrics":official_utility(test_all,news_test_full_probability,news_threshold)}
+          "official_test_metrics":official_utility(test_all,news_test_full_probability,news_threshold),
+          "official_test_utility_confidence_intervals":patient_bootstrap_official_utility(test_all,news_test_full_probability,news_threshold,args.bootstrap_reps)}
 
     report={"sampled_patients":len(tr_ids|va_ids|te_ids),"train_patients":len(tr_ids),
       "validation_patients":len(va_ids),"test_patients":len(te_ids),
@@ -195,7 +235,7 @@ def main():
       "test":test_metrics,"test_confidence_intervals":confidence_intervals,
       "test_sensitivity_at_specificity":sensitivity_report,
       "test_alert_burden":burden,"test_clinical_event_metrics":event_metrics,
-      "official_validation_metrics":official_validation,"official_test_metrics":official_test,
+      "official_validation_metrics":official_validation,"official_test_metrics":official_test,"official_test_utility_confidence_intervals":official_test_utility_ci,
       "logistic_regression_baseline":logistic_report,"news2_proxy_baseline":news2_report,
       "target":"inferred onset within next 6h for pre-onset rows; complete timelines retained for official PhysioNet utility"}
     (out/"metrics.json").write_text(json.dumps(report,indent=2))
