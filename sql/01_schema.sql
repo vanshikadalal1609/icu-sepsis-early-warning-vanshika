@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS staging.icu_hourly (
   etco2 REAL, base_excess REAL, hco3 REAL, fio2 REAL, ph REAL, paco2 REAL,
   sao2 REAL, ast REAL, bun REAL, alkalinephos REAL, calcium REAL, chloride REAL,
   creatinine REAL, bilirubin_direct REAL, glucose REAL, lactate REAL, magnesium REAL,
-  phosphate REAL, potassium REAL, bilirubin_total REAL, troponini REAL, hct REAL,
+  phosphate REAL, potassium REAL, bilirubin_total REAL, troponin_i REAL, hct REAL,
   hgb REAL, ptt REAL, wbc REAL, fibrinogen REAL, platelets REAL,
   age REAL, gender SMALLINT, unit1 SMALLINT, unit2 SMALLINT,
   hosp_adm_time REAL, iculos REAL,
@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS clinical.hourly_labs (
   base_excess REAL, hco3 REAL, ast REAL, bun REAL, alkalinephos REAL,
   calcium REAL, chloride REAL, creatinine REAL, bilirubin_direct REAL,
   glucose REAL, lactate REAL, magnesium REAL, phosphate REAL, potassium REAL,
-  bilirubin_total REAL, troponini REAL, hct REAL, hgb REAL, ptt REAL,
+  bilirubin_total REAL, troponin_i REAL, hct REAL, hgb REAL, ptt REAL,
   wbc REAL, fibrinogen REAL, platelets REAL,
   PRIMARY KEY (patient_id, icu_los_hour),
   FOREIGN KEY (patient_id, icu_los_hour)
