@@ -37,12 +37,12 @@ def main():
     predictions=pd.read_csv(a.predictions)
     early=predictions[~predictions.post_onset.astype(bool)].copy()
     sample=early.sample(n=min(a.rows,len(early)),random_state=42).copy()
+    all_alerts=early[early.risk_probability>=threshold].copy()
     cases=choose_cases(predictions,threshold)
     case_rows=[]
     for label,row in cases:
         item=row.copy(); item["case_type"]=label; case_rows.append(item)
-    selected=(pd.concat([sample.assign(case_type="Global sample"),pd.DataFrame(case_rows)],
-                        ignore_index=True) if case_rows else sample.assign(case_type="Global sample"))
+    selected=pd.concat([sample.assign(case_type="Global sample"),\n      all_alerts.assign(case_type="Alert explanation"),pd.DataFrame(case_rows)],ignore_index=True) if case_rows else pd.concat([sample.assign(case_type="Global sample"),all_alerts.assign(case_type="Alert explanation")],ignore_index=True)
     selected=selected.drop_duplicates(["Patient_ID","Hour"],keep="last")
     wanted=set(selected.Patient_ID.unique())
     chunks=[]
@@ -119,5 +119,5 @@ def main():
     (art/"shap_case_studies.json").write_text(json.dumps({
       "threshold":threshold,"cases":case_summary,
       "note":"Case types are selected from held-out patient timelines. If a case type is absent in this cohort, it is not fabricated."},indent=2))
-    print(f"Wrote {len(rows):,} top-driver rows, F11 global SHAP and {len(case_summary)} F12 case studies.")
+    print(f"Wrote {len(all_alerts):,} alert explanations plus sampled rows ({len(rows):,} total), F11 global SHAP and {len(case_summary)} F12 case studies.")
 if __name__=="__main__": main()
