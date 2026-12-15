@@ -56,7 +56,7 @@ def news2_proxy_score(frame, minimum_components=4):
         components["hr"]=score_column("HR",[v<=40,v<=50,v<=90,v<=110,v<=130],[3,1,0,1,2])
     if "SBP" in frame:
         v=pd.to_numeric(frame.SBP,errors="coerce")
-        components["sbp"]=score_column("SBP",[v<=90,v<=100,v<=110,v<220],[3,2,1,0])
+        components["sbp"]=score_column("SBP",[v<=90,v<=100,v<=110,v>=220],[3,2,1,3])
     if "Resp" in frame:
         v=pd.to_numeric(frame.Resp,errors="coerce")
         components["resp"]=score_column("Resp",[v<=8,v<=11,v<=20,v<=24],[3,1,0,2])
