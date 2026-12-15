@@ -33,6 +33,7 @@ def main():
     ap.add_argument("--output",default="reports/subgroup_audit.json")
     a=ap.parse_args()
     pred=pd.read_csv(a.predictions)
+    if "post_onset" in pred: pred=pred[~pred.post_onset.astype(bool)].copy()
     if pred.empty: raise ValueError("Prediction file is empty")
     metrics_file=Path(a.metrics)
     if metrics_file.exists():
