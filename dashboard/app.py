@@ -7,6 +7,7 @@ import plotly.express as px
 st.set_page_config(page_title="ICU Sepsis Research Console",page_icon="🩺",layout="wide")
 st.title("ICU Early-Warning Research Console")
 st.caption("Retrospective educational prototype — not for clinical use.")
+st.caption("Contains information from the PhysioNet/Computing in Cardiology Challenge 2019 dataset, made available under the Open Database License (ODbL).")
 st.warning("Research-only: never use these predictions for diagnosis, treatment, clinical alarms, or real-patient prioritization.")
 
 ARTIFACTS=Path("artifacts")
