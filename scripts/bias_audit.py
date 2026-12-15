@@ -72,7 +72,7 @@ def main():
         chunks.append(chunk.drop_duplicates("Patient_ID",keep="first"))
     demographics=pd.concat(chunks,ignore_index=True).drop_duplicates("Patient_ID",keep="first")
     scored=pred.merge(demographics,on="Patient_ID",how="left",validate="many_to_one")
-    scored["age_group"]=pd.cut(pd.to_numeric(scored.Age,errors="coerce"),
+    scored["gender_label"]=np.select([pd.to_numeric(scored.Gender,errors="coerce").eq(0),\n      pd.to_numeric(scored.Gender,errors="coerce").eq(1)],["Female","Male"],default="Unknown")\n    scored["age_group"]=pd.cut(pd.to_numeric(scored.Age,errors="coerce"),
         bins=[-np.inf,40,60,75,np.inf],labels=["<40","40-60","60-75",">75"])
     scored["icu_unit"]=np.select([
       pd.to_numeric(scored.Unit1,errors="coerce").eq(1),
@@ -81,7 +81,7 @@ def main():
     report={"threshold":threshold,
       "interpretation":"Descriptive held-out subgroup metrics; not causal fairness evidence. Review sample sizes and missingness.",
       "by_gender":{},"by_age_group":{},"by_unit1_flag":{},"by_unit2_flag":{},"by_icu_unit":{}}
-    for field,key in [("Gender","by_gender"),("age_group","by_age_group"),
+    for field,key in [("gender_label","by_gender"),("age_group","by_age_group"),
                       ("Unit1","by_unit1_flag"),("Unit2","by_unit2_flag"),
                       ("icu_unit","by_icu_unit")]:
         for group,part in scored.groupby(field,dropna=False,observed=True):
