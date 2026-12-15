@@ -9,7 +9,7 @@ from sklearn.impute import SimpleImputer
 from sepsis_ews.cleaning import validate_frame, make_six_hour_target
 from sepsis_ews.features import engineer_features
 from sepsis_ews.splitting import split_patient_ids
-from sepsis_ews.evaluation import metrics, threshold_for_specificity
+from sepsis_ews.evaluation import metrics, threshold_for_specificity, alert_burden
 
 def sample_patients(path, n_patients, seed):
     # Pass 1: patient-level sepsis status; pass 2: retrieve all hours for sampled patients.
@@ -44,8 +44,9 @@ def main():
     train=d[d.Patient_ID.isin(tr_ids)]; valid=d[d.Patient_ID.isin(va_ids)]; test=d[d.Patient_ID.isin(te_ids)]
     features=[c for c in d.columns if c not in {"Patient_ID","Hour","SepsisLabel","target"}]
     pos=train[train.target==1]; neg=train[train.target==0]
-    cap=max(len(pos),args.max_train_rows-len(pos))
-    if len(neg)>cap: neg=neg.sample(n=cap,random_state=42)
+    # Keep every positive row; cap only the negative majority class.
+    negative_cap=max(0,args.max_train_rows-len(pos))
+    if len(neg)>negative_cap: neg=neg.sample(n=negative_cap,random_state=42)
     fit=pd.concat([pos,neg]).sample(frac=1,random_state=42)
     imputer=SimpleImputer(strategy="median")
     Xtr=imputer.fit_transform(fit[features]); Xva=imputer.transform(valid[features]); Xte=imputer.transform(test[features])
@@ -56,16 +57,12 @@ def main():
     pva=model.predict_proba(Xva)[:,1]; pte=model.predict_proba(Xte)[:,1]
     threshold=threshold_for_specificity(valid.target,pva,.90)
     m=metrics(test.target,pte,threshold)
-    ordered=test[["Patient_ID","Hour"]].copy(); ordered["alert"]=pte>=threshold
-    ordered=ordered.sort_values(["Patient_ID","Hour"])
-    prior=ordered.groupby("Patient_ID").alert.shift(fill_value=False)
-    episodes=int((ordered.alert&~prior).sum())
-    exposure=float((test.groupby("Patient_ID").Hour.max()+1).sum()/24)
+    burden=alert_burden(test.Patient_ID,test.Hour,pte,threshold)
     report={"sampled_patients":len(tr_ids|va_ids|te_ids),"train_patients":len(tr_ids),
       "validation_patients":len(va_ids),"test_patients":len(te_ids),"feature_count":len(features),
+      "training_rows":len(fit),"positive_training_rows":int(fit.target.sum()),
       "threshold_protocol":"selected on validation to target 90% specificity; frozen before test",
-      "test":m,"test_alert_episode_starts":episodes,"test_patient_days":exposure,
-      "episodes_per_100_patient_days":100*episodes/max(exposure,1e-9),
+      "test":m,"test_alert_burden":burden,
       "target":"inferred onset within next 6h; post-onset rows excluded"}
     (out/"metrics.json").write_text(json.dumps(report,indent=2))
     joblib.dump({"model":model,"imputer":imputer,"features":features,"threshold":threshold},out/"model.joblib")
