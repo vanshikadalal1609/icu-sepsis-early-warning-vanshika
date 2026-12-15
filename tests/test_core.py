@@ -50,3 +50,16 @@ def test_patient_bootstrap_returns_cluster_intervals():
     assert result["patients"]==4
     assert result["replicates"]==20
     assert result["intervals"]["pr_auc"]["lower_95"] <= result["intervals"]["pr_auc"]["upper_95"]
+
+def test_fio2_percent_normalization_and_extreme_rejection():
+    d=pd.DataFrame({"Patient_ID":[1,1,1],"Hour":[0,1,2],
+      "SepsisLabel":[0,0,0],"FiO2":[.4,40,4000]})
+    z=validate_frame(d)
+    assert z.FiO2.iloc[0]==pytest.approx(.4)
+    assert z.FiO2.iloc[1]==pytest.approx(.4)
+    assert pd.isna(z.FiO2.iloc[2])
+
+def test_target_rejects_nonpositive_horizon():
+    d=pd.DataFrame({"Patient_ID":[1],"Hour":[0],"SepsisLabel":[0]})
+    with pytest.raises(ValueError):
+        make_six_hour_target(d,horizon=0)
