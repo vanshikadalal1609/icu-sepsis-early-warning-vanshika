@@ -4,7 +4,7 @@ set -euo pipefail
 DATA_PATH="${1:-data/raw/Dataset.csv}"
 OUTPUT_DIR="${OUTPUT_DIR:-artifacts}"
 PATIENTS="${PATIENTS:-15000}"
-BOOTSTRAP_REPS="${BOOTSTRAP_REPS:-100}"
+BOOTSTRAP_REPS="${BOOTSTRAP_REPS:-200}"
 
 if [[ ! -f "$DATA_PATH" ]]; then
   echo "Dataset not found: $DATA_PATH" >&2
