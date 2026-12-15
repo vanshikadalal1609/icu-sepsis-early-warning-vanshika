@@ -106,12 +106,24 @@ def main():
       case_summary=[]
       for ax,i in zip(axes.flat,case_indices):
         label=x.iloc[i].case_type
-        idx=np.argsort(np.abs(shap_values[i]))[-12:]
-        order_plot=np.argsort(shap_values[i,idx])
-        values=shap_values[i,idx][order_plot]; labels=names[idx][order_plot]
-        ax.barh(labels,values); ax.axvline(0,color="grey",linewidth=.8)
+        idx=np.argsort(np.abs(shap_values[i]))[-12:][::-1]
+        values=shap_values[i,idx]
+        labels=names[idx]
+        base=float(contribution[i,-1])
+        cumulative=base
+        y_positions=np.arange(len(idx))
+        for y_pos,(feature,value) in enumerate(zip(labels,values)):
+            left=min(cumulative,cumulative+value)
+            ax.barh(y_pos,abs(value),left=left)
+            ax.text(cumulative+value,y_pos,f" {value:+.2f}",va="center",fontsize=7)
+            cumulative+=value
+        ax.set_yticks(y_positions,labels)
+        ax.invert_yaxis()
+        ax.axvline(base,color="grey",linestyle=":",linewidth=.8,label=f"Base {base:.2f}")
+        ax.axvline(cumulative,color="black",linestyle="--",linewidth=.8,label=f"Model output {cumulative:.2f}")
+        ax.legend(fontsize=7)
         ax.set_title(f"{label} · Patient {int(x.iloc[i].Patient_ID)} · ICU hour {int(x.iloc[i].Hour)}")
-        ax.set_xlabel("SHAP contribution")
+        ax.set_xlabel("Cumulative SHAP contribution (raw model score)")
         case_summary.append({"case_type":label,"patient_id":int(x.iloc[i].Patient_ID),
           "hour":int(x.iloc[i].Hour),"risk_probability":float(x.iloc[i].risk_probability)})
       fig.suptitle("F12 — Patient-hour SHAP case studies (top 12 contributions)")
