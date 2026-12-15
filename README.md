@@ -42,7 +42,7 @@ Patients are split before model fitting. Forward fill is within patient only, li
 - `scripts/run_eda.py` — PRD biomedical EDA figures F1–F6 (200 dpi).
 - `scripts/build_prd_figures.py` — held-out ROC/PR, calibration, threshold and lead-time figures F7–F10.
 - `scripts/explain_model.py` — top-three patient-hour drivers and global/case-study SHAP figures F11–F12.
-- `scripts/bias_audit.py` — age, gender and ICU-unit subgroup AUROC/sensitivity with patient-bootstrap CIs; generates F13.
+- `scripts/bias_audit.py` — age, gender and MICU/SICU subgroup AUROC/sensitivity with patient-bootstrap CIs; generates F13.
 - `scripts/load_postgres.py` — chunked source CSV loader and normalized PostgreSQL warehouse reconciliation.
 - `scripts/load_predictions_postgres.py` — chunked held-out prediction loader into the clinical risk table.
 - `scripts/vendor/evaluate_sepsis_score.py` — official [PhysioNet/CinC 2019 evaluator](https://github.com/physionetchallenges/evaluation-2019), retained under BSD-2-Clause.
