@@ -22,7 +22,9 @@ CREATE INDEX IF NOT EXISTS idx_mv_ward_triage_rank
 
 CREATE MATERIALIZED VIEW IF NOT EXISTS analytics.mv_patient_event_summary AS
 SELECT patient_id,model_version,MAX(inferred_onset_hour) AS inferred_onset_hour,
-       MAX(risk_probability) AS peak_risk,
+       MAX(risk_probability) FILTER (
+         WHERE inferred_onset_hour IS NULL OR icu_los_hour<inferred_onset_hour
+       ) AS peak_pre_onset_risk,
        MIN(icu_los_hour) FILTER (
          WHERE risk_probability>=alert_threshold
            AND (inferred_onset_hour IS NULL OR icu_los_hour<=inferred_onset_hour)
@@ -31,7 +33,7 @@ FROM clinical.risk_predictions
 GROUP BY patient_id,model_version;
 
 CREATE INDEX IF NOT EXISTS idx_mv_patient_event_risk
-  ON analytics.mv_patient_event_summary(model_version,peak_risk DESC);
+  ON analytics.mv_patient_event_summary(model_version,peak_pre_onset_risk DESC);
 
 CREATE MATERIALIZED VIEW IF NOT EXISTS analytics.mv_organ_system_flags AS
 SELECT patient_id,icu_los_hour,model_version,
