@@ -63,3 +63,10 @@ def test_target_rejects_nonpositive_horizon():
     d=pd.DataFrame({"Patient_ID":[1],"Hour":[0],"SepsisLabel":[0]})
     with pytest.raises(ValueError):
         make_six_hour_target(d,horizon=0)
+
+def test_oxygenation_ratios_use_fio2_fraction():
+    d=pd.DataFrame({"Patient_ID":[1],"Hour":[0],"SepsisLabel":[0],
+      "O2Sat":[96.0],"SaO2":[94.0],"FiO2":[.4]})
+    z=engineer_features(validate_frame(d))
+    assert z.SpO2_FiO2_ratio.iloc[0]==pytest.approx(240.0)
+    assert z.SaO2_FiO2_ratio.iloc[0]==pytest.approx(235.0)
