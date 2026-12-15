@@ -75,7 +75,7 @@ never_patients=early.loc[~ever_septic,"Patient_ID"].nunique()
 never_days=len(cohort[~ever_septic])/24
 septic_rows=cohort[cohort.onset_hour.notna()]
 septic_patients=septic_rows.Patient_ID.nunique()
-alerts_by_onset=septic_rows[(septic_rows.alert)&(septic_rows.Hour<septic_rows.onset_hour)]
+alerts_by_onset=septic_rows[(septic_rows.alert)&(septic_rows.Hour<septic_rows.onset_hour)&\n  (septic_rows.Hour>=septic_rows.onset_hour-6)]
 first_alert=alerts_by_onset.groupby("Patient_ID").Hour.min()
 onsets=septic_rows.groupby("Patient_ID").onset_hour.first()
 lead=(onsets-first_alert).dropna()
@@ -87,8 +87,8 @@ c2.metric("High-risk eligible beds",f"{high:,}")
 c3.metric("Median lead time",f"{lead.median():.1f} h" if len(lead) else "n/a")
 c4.metric("Alert episodes / 100 patient-days",f"{100*episodes/max(monitored_days,1e-9):.1f}")
 c5.metric("Episodes in never-septic patients",f"{100*never_episodes/max(episodes,1):.1f}%")
-c6.metric("Septic patients warned by onset",f"{detection:.1%}")
-st.caption(f"Threshold {threshold_pct}% · ICU census hour {hour} · {d.Patient_ID.nunique():,} patients in this filtered view. Only pre-onset rows are eligible for early-warning alerts.")
+c6.metric("Septic patients warned in 6h window",f"{detection:.1%}")
+st.caption(f"Threshold {threshold_pct}% · ICU census hour {hour} · {d.Patient_ID.nunique():,} patients in this filtered view. Early-warning detection and median lead time use the six-hour prediction window; post-onset rows are never alert-eligible.")
 
 st.subheader("Ward triage board")
 if len(d):
