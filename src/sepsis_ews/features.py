@@ -6,7 +6,7 @@ ROLLING_VARS = ["HR","O2Sat","Temp","SBP","MAP","Resp","Lactate","Creatinine","W
 def engineer_features(frame: pd.DataFrame, fill_limit: int = 6) -> pd.DataFrame:
     """Create past-only features; six-hour deltas require an actual six-hour gap."""
     x = frame.sort_values(["Patient_ID","Hour"], kind="mergesort").copy()
-    excluded = {"Patient_ID","Hour","SepsisLabel","target","onset_hour","Unnamed: 0"}
+    excluded = {"Patient_ID","Hour","SepsisLabel","target","onset_hour","post_onset","Unnamed: 0"}
     numeric = [c for c in x.select_dtypes(include="number").columns if c not in excluded]
     # Capture missingness before patient-local forward fill.
     for col in numeric:
