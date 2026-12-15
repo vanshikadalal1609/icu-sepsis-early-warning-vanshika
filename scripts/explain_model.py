@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 def choose_cases(pred,threshold):
     cases=[]
     septic=pred[pred.onset_hour.notna()]
-    eligible=septic[(septic.risk_probability>=threshold)&(septic.Hour<septic.onset_hour)]
+    eligible=septic[(septic.risk_probability>=threshold)&(septic.Hour<septic.onset_hour)&(septic.Hour>=septic.onset_hour-6)]
     if len(eligible):
         patient=eligible.groupby("Patient_ID").Hour.min().sort_values().index[0]
         row=eligible[eligible.Patient_ID.eq(patient)].sort_values("Hour").iloc[0]
@@ -19,7 +19,7 @@ def choose_cases(pred,threshold):
     if len(false):
         cases.append(("False alarm",false.sort_values("risk_probability",ascending=False).iloc[0]))
     missed_ids=set(septic.Patient_ID.unique())-set(eligible.Patient_ID.unique())
-    missed=septic[septic.Patient_ID.isin(missed_ids)&(septic.Hour<septic.onset_hour)]
+    missed=septic[septic.Patient_ID.isin(missed_ids)&(septic.Hour<septic.onset_hour)&(septic.Hour>=septic.onset_hour-6)]
     if len(missed):
         cases.append(("Missed case",missed.sort_values("risk_probability",ascending=False).iloc[0]))
     return cases
