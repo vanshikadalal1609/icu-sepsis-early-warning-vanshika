@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 def choose_cases(pred,threshold):
     cases=[]
     septic=pred[pred.onset_hour.notna()]
-    eligible=septic[(septic.risk_probability>=threshold)&(septic.Hour<=septic.onset_hour)]
+    eligible=septic[(septic.risk_probability>=threshold)&(septic.Hour<septic.onset_hour)]
     if len(eligible):
         patient=eligible.groupby("Patient_ID").Hour.min().sort_values().index[0]
         row=eligible[eligible.Patient_ID.eq(patient)].sort_values("Hour").iloc[0]
