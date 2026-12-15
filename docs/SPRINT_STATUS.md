@@ -27,6 +27,7 @@ The source CSV is deliberately excluded from GitHub. Place the authorized file a
 - Expanded PostgreSQL schema to include all source measurements and made analytics views model-version aware.
 - Preserved the supplied ODbL license text and clarified that the original code license has not yet been selected.
 - Added one-command pipeline runner and CI checks for 18 Python tests, Python compilation, shell syntax and PostgreSQL warehouse/BI-view smoke integration.
+- Follow-up dashboard review removed a stale undefined-variable reference from the ward summary; CI now runs Ruff's undefined-name check on the Streamlit app. Corrected the subgroup audit Markdown table to match all nine reported columns.
 
 ## Important benchmark caveat
 
