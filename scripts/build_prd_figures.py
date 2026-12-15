@@ -79,7 +79,8 @@ def main():
     threshold=float(metrics.get("threshold_protocol",{}).get("selected_threshold",.5))
     septic=pred[pred.onset_hour.notna()].copy()
     alerted=septic[(septic.risk_probability>=threshold) &
-                   (septic.Hour<septic.onset_hour)]
+                   (septic.Hour<septic.onset_hour) &
+                   (septic.Hour>=septic.onset_hour-6)]
     first=alerted.groupby("Patient_ID").Hour.min()
     onset=septic.groupby("Patient_ID").onset_hour.first()
     lead=(onset-first).dropna()
@@ -91,7 +92,7 @@ def main():
       axes[1].boxplot(lead,vert=True,showmeans=True)
       axes[1].set_ylabel("Hours before inferred onset"); axes[1].set_title("Patient-level lead time")
       median=float(lead.median()); q1=float(lead.quantile(.25)); q3=float(lead.quantile(.75))
-      fig.suptitle(f"F10 — Lead time at threshold {threshold:.2f}: median {median:.1f} h, IQR {q1:.1f}–{q3:.1f} h, n={len(lead)}")
+      fig.suptitle(f"F10 — Lead time within the six-hour target window at threshold {threshold:.2f}: median {median:.1f} h, IQR {q1:.1f}–{q3:.1f} h, n={len(lead)}")
       fig.tight_layout(); fig.savefig(out/"F10_lead_time_distribution.png",dpi=200,bbox_inches="tight"); plt.close(fig)
       metrics["test_clinical_event_metrics"]["lead_time_distribution_patients"]=int(len(lead))
       metrics["test_clinical_event_metrics"]["lead_time_median_iqr_hours"]=[q1,median,q3]
