@@ -35,7 +35,7 @@ Patients are split before model fitting. Forward fill is within patient only, li
 - `scripts/bias_audit.py` — descriptive age, gender and ICU-unit-flag subgroup audit.
 - `scripts/load_postgres.py` — chunked source CSV loader and normalized PostgreSQL warehouse reconciliation.
 - `scripts/load_predictions_postgres.py` — chunked held-out prediction loader into the clinical risk table.
-- `scripts/vendor/evaluate_sepsis_score.py` — official PhysioNet/CinC 2019 evaluator (BSD-2-Clause).
+- `scripts/vendor/evaluate_sepsis_score.py` — official [PhysioNet/CinC 2019 evaluator](https://github.com/physionetchallenges/evaluation-2019), retained under BSD-2-Clause.
 - `dashboard/app.py` — Streamlit retrospective risk console with calibration, precision-recall, subgroup and patient-driver diagnostics.
 - `sql/` — PostgreSQL staging/normalized clinical schemas, transactional load, seven clinical queries, materialized views and refresh script.
 - `docs/MODEL_CARD.md` and `docs/TECHNICAL_NOTES.md` — use restrictions, methodology, limitations.
