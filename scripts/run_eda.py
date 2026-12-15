@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 
-ID_COLS=["Patient_ID","Hour","SepsisLabel"]
+ID_COLS=["Unnamed: 0","Patient_ID","Hour","SepsisLabel"]
 VITALS=["HR","O2Sat","Temp","SBP","MAP","DBP","Resp"]
 
 def main():
