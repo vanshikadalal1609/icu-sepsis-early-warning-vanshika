@@ -33,7 +33,11 @@ PhysioNet `SepsisLabel=1` begins six hours before the annotated onset. We infer 
 
 Patients are split before model fitting. Forward fill is within patient only, limited to six rows, and never backfills. Missingness indicators are created before imputation. SpO2/FiO2 and SaO2/FiO2 oxygenation proxies, shock index, pulse pressure, partial qSOFA/SIRS proxies, organ-system flags, six-hour rolling means/standard deviations, and lactate clearance are engineered; no PaO2/PF ratio is constructed. Six-hour deltas are emitted only when the comparison row is exactly six elapsed hours earlier (not merely six records earlier). Alert episodes restart after a gap in hourly observations. Only pre-onset alerts count as early-warning episodes, while the patient-day denominator includes the complete observed ICU stay. The median imputer is fitted on train only. Validation and test rows are not downsampled. The inferred onset hour is retained only as evaluation metadata and explicitly excluded from the predictor matrix. Patient-level detection rate, median lead time/IQR, and never-septic false-alert episode share are calculated on held-out patients. Patient-cluster bootstrap 95% confidence intervals are reported for PR-AUC and official normalized utility. `Patient_ID` and `Hour` are metadata, never predictors.
 
-## Architecture\n\nSee [the end-to-end system architecture](docs/ARCHITECTURE.md) for the data flow, validation boundaries, model components, warehouse and dashboard design.\n\n## Repository map
+## Architecture
+
+See [the end-to-end system architecture](docs/ARCHITECTURE.md) for the data flow, validation boundaries, model components, warehouse and dashboard design.
+
+## Repository map
 
 - `src/sepsis_ews/` — reusable validation, feature, split, model, evaluation, and explanation modules.
 - `scripts/train_and_score.py` — seeded cohort sampling, model comparisons and full-timeline official evaluation.
