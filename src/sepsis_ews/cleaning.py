@@ -29,6 +29,7 @@ def make_six_hour_target(df: pd.DataFrame, horizon: int = 6) -> pd.DataFrame:
     x["onset_hour"] = x["Patient_ID"].map(first_positive)
     x["target"] = (x["onset_hour"].notna() & (x["Hour"] < x["onset_hour"]) &
                    (x["Hour"] + horizon >= x["onset_hour"])).astype("int8")
-    # Keep inferred onset as evaluation metadata, never as a model predictor.
-    keep = x["onset_hour"].isna() | (x["Hour"] < x["onset_hour"])
-    return x.loc[keep].reset_index(drop=True)
+    # Preserve the complete stay for official challenge utility. Rows at/after
+    # inferred onset are metadata-marked and excluded from model fitting/early metrics.
+    x["post_onset"] = x["onset_hour"].notna() & (x["Hour"] >= x["onset_hour"])
+    return x.reset_index(drop=True)
