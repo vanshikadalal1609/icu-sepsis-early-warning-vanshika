@@ -129,10 +129,12 @@ else:
 burden=metrics.get("test_alert_burden",{})
 if burden:
     st.subheader("Alert burden")
-    b1,b2=st.columns(2)
+    b1,b2,b3=st.columns(3)
     b1.metric("Alert episode starts",f"{burden.get('alert_episode_starts',0):,}")
     b2.metric("Episodes / 100 monitored patient-days",
               f"{burden.get('episodes_per_100_patient_days',0):.1f}")
+    b3.metric("Episodes in never-septic patients",
+              f"{burden.get('pct_episodes_in_never_septic_patients',0):.1f}%")
 
 event=metrics.get("test_clinical_event_metrics",{})
 if event:
