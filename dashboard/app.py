@@ -102,6 +102,14 @@ if (logistic and logistic.get("test")) or (news2 and news2.get("test")):
     comparison=pd.DataFrame(rows)
     st.dataframe(comparison.style.format({**{c:"{:.1%}" for c in comparison.columns if c not in ["Model","Official utility"]},"Official utility":"{:.3f}"}),
                  use_container_width=True,hide_index=True)
+    utility_intervals=[]
+    for model_name,model_report in [("LightGBM",metrics),
+        ("Logistic Regression",logistic or {}),("Partial NEWS2 proxy",news2 or {})]:
+        ci=model_report.get("official_test_utility_confidence_intervals",{})
+        if ci.get("lower_95") is not None:
+            utility_intervals.append(f"{model_name}: {ci['lower_95']:.3f}–{ci['upper_95']:.3f}")
+    if utility_intervals:
+        st.caption("Official utility patient-bootstrap 95% CIs — " + " · ".join(utility_intervals))
     if news2 and news2.get("test"):
         st.caption(f"Partial NEWS2 proxy coverage: {news2.get('test_coverage',0):.1%} of held-out pre-onset patient-hours. GCS/consciousness is unavailable; this is not the validated NEWS2 score. Its normalized utility uses the scaled ordinal score as a ranking signal, not a calibrated probability.")
 
