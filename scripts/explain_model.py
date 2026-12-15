@@ -42,7 +42,8 @@ def main():
     case_rows=[]
     for label,row in cases:
         item=row.copy(); item["case_type"]=label; case_rows.append(item)
-    selected=pd.concat([sample.assign(case_type="Global sample"),\n      all_alerts.assign(case_type="Alert explanation"),pd.DataFrame(case_rows)],ignore_index=True) if case_rows else pd.concat([sample.assign(case_type="Global sample"),all_alerts.assign(case_type="Alert explanation")],ignore_index=True)
+    selected=pd.concat([sample.assign(case_type="Global sample"),
+      all_alerts.assign(case_type="Alert explanation"),pd.DataFrame(case_rows)],ignore_index=True) if case_rows else pd.concat([sample.assign(case_type="Global sample"),all_alerts.assign(case_type="Alert explanation")],ignore_index=True)
     selected=selected.drop_duplicates(["Patient_ID","Hour"],keep="last")
     wanted=set(selected.Patient_ID.unique())
     chunks=[]
@@ -109,7 +110,8 @@ def main():
         order_plot=np.argsort(shap_values[i,idx])
         values=shap_values[i,idx][order_plot]; labels=names[idx][order_plot]
         ax.barh(labels,values); ax.axvline(0,color="grey",linewidth=.8)
-        ax.set_title(f"{label}\nPatient {int(x.iloc[i].Patient_ID)} · ICU hour {int(x.iloc[i].Hour)}")
+        ax.set_title(f"{label}
+Patient {int(x.iloc[i].Patient_ID)} · ICU hour {int(x.iloc[i].Hour)}")
         ax.set_xlabel("SHAP contribution")
         case_summary.append({"case_type":label,"patient_id":int(x.iloc[i].Patient_ID),
           "hour":int(x.iloc[i].Hour),"risk_probability":float(x.iloc[i].risk_probability)})
