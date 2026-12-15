@@ -23,10 +23,12 @@ def threshold_for_specificity(y,p,target=.90):
         if spec>=target: feasible.append(float(t))
     return min(feasible) if feasible else 1.0
 
-def alert_burden(patient_ids, hours, probabilities, threshold):
-    """Count new alert episodes; a gap in hourly observations starts a new episode."""
+def alert_burden(patient_ids, hours, probabilities, threshold, sepsis_labels=None):
+    """Count new alert episodes; gaps reset episodes; optionally identify never-septic episode share."""
     z=pd.DataFrame({"Patient_ID":patient_ids,"Hour":hours,
                     "alert":np.asarray(probabilities)>=threshold})
+    if sepsis_labels is not None:
+        z["sepsis_label"]=np.asarray(sepsis_labels,dtype=int)
     z=z.sort_values(["Patient_ID","Hour"],kind="mergesort")
     grouped=z.groupby("Patient_ID",sort=False)
     previous_alert=grouped.alert.shift(fill_value=False)
@@ -34,9 +36,15 @@ def alert_burden(patient_ids, hours, probabilities, threshold):
     contiguous=(z.Hour-previous_hour)==1
     starts=z.alert & (~previous_alert | ~contiguous)
     monitored_patient_days=len(z)/24.0
-    return {"alert_episode_starts":int(starts.sum()),
+    result={"alert_episode_starts":int(starts.sum()),
             "monitored_patient_days":float(monitored_patient_days),
             "episodes_per_100_patient_days":float(100*starts.sum()/max(monitored_patient_days,1e-9))}
+    if sepsis_labels is not None:
+        ever_septic=grouped.sepsis_label.transform("max").eq(1)
+        never_episodes=int((starts & ~ever_septic).sum())
+        result["never_septic_episode_starts"]=never_episodes
+        result["pct_episodes_in_never_septic_patients"]=float(100*never_episodes/max(int(starts.sum()),1))
+    return result
 
 def news2_proxy_score(frame, minimum_components=4):
     """Partial NEWS2-inspired score from available vitals; not a validated NEWS2 score.
@@ -126,7 +134,7 @@ def clinical_event_metrics(frame, probabilities, threshold):
     never_patient_days=float(len(never)/24.0)
     return {
         "septic_patients":septic_patients,
-        "detected_septic_patients_within_six_hour_window":detected_patients,
+        "detected_septic_patients_by_onset":detected_patients,
         "patient_level_detection_rate":float(detected_patients/max(septic_patients,1)),
         "lead_time_patients":int(len(detected)),
         "median_lead_time_hours":float(np.median(detected)) if detected else None,
