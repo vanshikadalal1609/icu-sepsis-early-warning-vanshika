@@ -6,6 +6,8 @@ import pandas as pd
 import lightgbm as lgb
 from sklearn.model_selection import train_test_split
 from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
 from sepsis_ews.cleaning import validate_frame, make_six_hour_target
 from sepsis_ews.features import engineer_features
 from sepsis_ews.splitting import split_patient_ids
@@ -34,6 +36,7 @@ def main():
     ap.add_argument("--output",default="artifacts")
     ap.add_argument("--patients",type=int,default=15000)
     ap.add_argument("--max-train-rows",type=int,default=250000)
+    ap.add_argument("--skip-logistic",action="store_true",help="Skip the scaled logistic-regression baseline")
     args=ap.parse_args(); out=Path(args.output); out.mkdir(parents=True,exist_ok=True)
     raw=validate_frame(sample_patients(args.data,args.patients,42))
     print(f"Loaded sample: {raw.Patient_ID.nunique():,} patients, {len(raw):,} rows")
@@ -50,6 +53,23 @@ def main():
     fit=pd.concat([pos,neg]).sample(frac=1,random_state=42)
     imputer=SimpleImputer(strategy="median",keep_empty_features=True)
     Xtr=imputer.fit_transform(fit[features]); Xva=imputer.transform(valid[features]); Xte=imputer.transform(test[features])
+    logistic_report=None
+    if not args.skip_logistic:
+      scaler=StandardScaler()
+      Xtr_scaled=scaler.fit_transform(Xtr)
+      Xva_scaled=scaler.transform(Xva)
+      Xte_scaled=scaler.transform(Xte)
+      logistic=LogisticRegression(C=0.1,class_weight="balanced",solver="lbfgs",
+          max_iter=150,random_state=42,n_jobs=-1)
+      logistic.fit(Xtr_scaled,fit.target)
+      pva_log=logistic.predict_proba(Xva_scaled)[:,1]
+      pte_log=logistic.predict_proba(Xte_scaled)[:,1]
+      log_threshold=threshold_for_specificity(valid.target,pva_log,.90)
+      logistic_report={"threshold":float(log_threshold),
+          "validation":metrics(valid.target,pva_log,log_threshold),
+          "test":metrics(test.target,pte_log,log_threshold)}
+      joblib.dump({"model":logistic,"scaler":scaler,"imputer":imputer,
+          "features":features,"threshold":log_threshold},out/"logistic_baseline.joblib")
     model=lgb.LGBMClassifier(n_estimators=600,learning_rate=.04,num_leaves=31,
       subsample=.85,colsample_bytree=.85,reg_lambda=2,random_state=42,n_jobs=-1,verbosity=-1)
     model.fit(Xtr,fit.target,eval_set=[(Xva,valid.target)],
@@ -62,7 +82,7 @@ def main():
       "validation_patients":len(va_ids),"test_patients":len(te_ids),"feature_count":len(features),
       "training_rows":len(fit),"positive_training_rows":int(fit.target.sum()),
       "threshold_protocol":"selected on validation to target 90% specificity; frozen before test",
-      "test":m,"test_alert_burden":burden,
+      "test":m,"test_alert_burden":burden,"logistic_regression_baseline":logistic_report,
       "target":"inferred onset within next 6h; post-onset rows excluded"}
     (out/"metrics.json").write_text(json.dumps(report,indent=2))
     joblib.dump({"model":model,"imputer":imputer,"features":features,"threshold":threshold},out/"model.joblib")
