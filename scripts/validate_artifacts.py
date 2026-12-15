@@ -3,6 +3,8 @@ from pathlib import Path
 import argparse
 import json
 import sys
+import sqlite3
+import tempfile
 
 import numpy as np
 import pandas as pd
@@ -26,6 +28,35 @@ def _validate_json(path: Path, errors: list[str]) -> None:
         json.loads(path.read_text())
     except (json.JSONDecodeError, OSError) as exc:
         errors.append(f"Could not parse {path.name}: {exc}")
+
+
+def _contains_duplicate_patient_hours(path: Path) -> bool:
+    """Check patient-hour uniqueness with a disk-backed index to bound RAM use."""
+    with tempfile.TemporaryDirectory(prefix="sepsis_artifact_check_") as temp_dir:
+        connection = sqlite3.connect(Path(temp_dir) / "keys.sqlite")
+        try:
+            connection.execute(
+                "CREATE TABLE keys (patient_id TEXT NOT NULL, hour TEXT NOT NULL, "
+                "PRIMARY KEY (patient_id, hour))"
+            )
+            for chunk in pd.read_csv(
+                path, usecols=["Patient_ID", "Hour"], chunksize=100000
+            ):
+                if chunk.isna().any().any():
+                    return True
+                rows = [
+                    (str(patient_id), str(hour))
+                    for patient_id, hour in chunk.itertuples(index=False, name=None)
+                ]
+                before = connection.total_changes
+                connection.executemany(
+                    "INSERT OR IGNORE INTO keys VALUES (?, ?)", rows
+                )
+                if connection.total_changes - before != len(rows):
+                    return True
+            return False
+        finally:
+            connection.close()
 
 
 def validate(artifacts: Path, figures: Path) -> list[str]:
@@ -86,6 +117,11 @@ def validate(artifacts: Path, figures: Path) -> list[str]:
                         break
                 if row_count == 0:
                     errors.append("test_predictions.csv contains no prediction rows")
+                elif {"Patient_ID", "Hour"}.issubset(header):
+                    if _contains_duplicate_patient_hours(predictions_path):
+                        errors.append(
+                            "test_predictions.csv contains missing or duplicate patient-hour keys"
+                        )
         except (OSError, pd.errors.ParserError, ValueError) as exc:
             errors.append(f"Could not read or validate test_predictions.csv: {exc}")
 
