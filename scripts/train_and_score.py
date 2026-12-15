@@ -119,15 +119,20 @@ def main():
         scaler=StandardScaler()
         Xtr_scaled=scaler.fit_transform(Xtr)
         Xva_scaled=scaler.transform(Xva); Xte_scaled=scaler.transform(Xte)
+        Xva_full_scaled=scaler.transform(Xva_full); Xte_full_scaled=scaler.transform(Xte_full)
         logistic=LogisticRegression(C=0.1,class_weight="balanced",solver="lbfgs",
             max_iter=150,random_state=42)
         logistic.fit(Xtr_scaled,fit.target)
         pva_log=logistic.predict_proba(Xva_scaled)[:,1]
         pte_log=logistic.predict_proba(Xte_scaled)[:,1]
+        pva_log_full=logistic.predict_proba(Xva_full_scaled)[:,1]
+        pte_log_full=logistic.predict_proba(Xte_full_scaled)[:,1]
         log_threshold=threshold_for_specificity(valid.target,pva_log,.90)
         logistic_report={"threshold":float(log_threshold),
             "validation":metrics(valid.target,pva_log,log_threshold),
-            "test":metrics(test.target,pte_log,log_threshold)}
+            "test":metrics(test.target,pte_log,log_threshold),
+            "official_validation_metrics":official_utility(valid_all,pva_log_full,log_threshold),
+            "official_test_metrics":official_utility(test_all,pte_log_full,log_threshold)}
         joblib.dump({"model":logistic,"scaler":scaler,"imputer":imputer,
             "features":features,"threshold":log_threshold},out/"logistic_baseline.joblib")
 
@@ -159,16 +164,23 @@ def main():
     news_valid,news_valid_components=news2_proxy_score(valid)
     news_test,news_test_components=news2_proxy_score(test)
     news_valid_mask=news_valid.notna(); news_test_mask=news_test.notna()
+    news_valid_full,news_valid_full_components=news2_proxy_score(valid_all)
+    news_test_full,news_test_full_components=news2_proxy_score(test_all)
+    # The ordinal score is scaled to [0,1] only as a ranking input for the official utility evaluator.
+    news_valid_full_probability=(news_valid_full/16.0).fillna(0).clip(0,1).to_numpy()
+    news_test_full_probability=(news_test_full/16.0).fillna(0).clip(0,1).to_numpy()
     news2_report=None
     if news_valid_mask.any() and news_test_mask.any():
         news_threshold=threshold_for_specificity(valid.loc[news_valid_mask,"target"],
-                                                  news_valid.loc[news_valid_mask],.90)
-        news2_report={"description":"Partial NEWS2-inspired score; consciousness/GCS unavailable and FiO2 is only an oxygen-support proxy.",
+                                                  (news_valid.loc[news_valid_mask]/16.0),.90)
+        news2_report={"description":"Partial NEWS2-inspired ordinal score scaled to [0,1] for ranking; consciousness/GCS unavailable and FiO2 is only an oxygen-support proxy. Not a calibrated probability.",
           "minimum_observed_components":4,"validation_coverage":float(news_valid_mask.mean()),
           "test_coverage":float(news_test_mask.mean()),
           "mean_observed_components_test":float(news_test_components.mean()),
           "threshold":float(news_threshold),
-          "test":metrics(test.loc[news_test_mask,"target"],news_test.loc[news_test_mask],news_threshold)}
+          "test":metrics(test.loc[news_test_mask,"target"],(news_test.loc[news_test_mask]/16.0),news_threshold),
+          "official_validation_metrics":official_utility(valid_all,news_valid_full_probability,news_threshold),
+          "official_test_metrics":official_utility(test_all,news_test_full_probability,news_threshold)}
 
     report={"sampled_patients":len(tr_ids|va_ids|te_ids),"train_patients":len(tr_ids),
       "validation_patients":len(va_ids),"test_patients":len(te_ids),
