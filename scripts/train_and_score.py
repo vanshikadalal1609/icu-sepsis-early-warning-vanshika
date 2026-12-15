@@ -44,11 +44,11 @@ def main():
     train=d[d.Patient_ID.isin(tr_ids)]; valid=d[d.Patient_ID.isin(va_ids)]; test=d[d.Patient_ID.isin(te_ids)]
     features=[c for c in d.columns if c not in {"Patient_ID","Hour","SepsisLabel","target"}]
     pos=train[train.target==1]; neg=train[train.target==0]
-    # Keep every positive row; cap only the negative majority class.
-    negative_cap=max(0,args.max_train_rows-len(pos))
+    # Keep every positive row and at least an equal number of negatives; the cap is a target, not a hard limit.
+    negative_cap=max(len(pos),args.max_train_rows-len(pos))
     if len(neg)>negative_cap: neg=neg.sample(n=negative_cap,random_state=42)
     fit=pd.concat([pos,neg]).sample(frac=1,random_state=42)
-    imputer=SimpleImputer(strategy="median")
+    imputer=SimpleImputer(strategy="median",keep_empty_features=True)
     Xtr=imputer.fit_transform(fit[features]); Xva=imputer.transform(valid[features]); Xte=imputer.transform(test[features])
     model=lgb.LGBMClassifier(n_estimators=600,learning_rate=.04,num_leaves=31,
       subsample=.85,colsample_bytree=.85,reg_lambda=2,random_state=42,n_jobs=-1,verbosity=-1)
