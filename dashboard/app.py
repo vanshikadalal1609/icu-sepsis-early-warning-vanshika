@@ -37,7 +37,7 @@ z=d[d.Hour<=hour].copy()
 z["alert"]=z.risk_probability>=threshold
 now=z[z.Hour==hour].copy()
 c1,c2,c3,c4=st.columns(4)
-c1.metric("Patients in held-out cohort",f"{d.Patient_ID.nunique():,}")
+c1.metric("Patients with pre-onset rows",f"{d.Patient_ID.nunique():,}")
 c2.metric("Patients at selected LOS hour",f"{now.Patient_ID.nunique():,}")
 c3.metric("Flagged at selected LOS hour",f"{int(now.alert.sum()):,}")
 c4.metric("Mean predicted risk",f"{now.risk_probability.mean():.1%}" if len(now) else "n/a")
