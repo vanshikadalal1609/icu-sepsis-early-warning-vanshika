@@ -19,6 +19,8 @@ The source CSV is deliberately excluded from GitHub. Place the authorized file a
 - Added the official PhysioNet/CinC 2019 evaluator under its BSD-2-Clause license; full timelines are retained for official normalized utility while post-onset rows are excluded from classifier fitting and ordinary early-warning metrics.
 - Selected the recommended LightGBM threshold on validation by maximizing official normalized utility subject to at least 90% specificity; added 90% and 95% specificity test operating points.
 - Added patient-level detection rate, median lead time/IQR, never-septic episode share, and patient-cluster bootstrap confidence intervals for PR-AUC and official normalized utility across the model and baselines.
+- Added optional Optuna hyperparameter tuning with StratifiedGroupKFold restricted to training patients, fold-local imputation and negative downsampling.
+- Added chunked PostgreSQL staging loader, normalized clinical warehouse, held-out prediction loader and materialized BI views.
 - Added held-out age/gender subgroup performance summaries.
 - Expanded EDA figures and dataset validation reporting.
 - Improved the Streamlit research console with cohort metrics, model comparisons, uncertainty intervals, risk trajectories, and top-driver drill-down.
@@ -37,7 +39,7 @@ The README and model card contain historical baseline metrics from an earlier co
 3. Resolve any runtime issues from full-data EDA, logistic baseline, partial NEWS2 proxy, bootstrap, subgroup audit, and local explanation steps.
 4. Replace historical baseline figures only with verified fresh metrics.
 5. Expand EDA/dashboard coverage toward the PRD F1–F13 figure set and organ-system views.
-6. Add Optuna/StratifiedGroupKFold tuning and out-of-fold threshold analysis; validate utility confidence intervals and baseline overlap.
+6. Validate Optuna tuning runtime and review grouped-CV trial results; add out-of-fold threshold analysis and assess whether model/baseline confidence intervals separate.
 7. Validate PostgreSQL loading instructions, normalized clinical tables, materialized views and SQL queries against a running PostgreSQL instance.
 8. Review model card, safety limits, README, and final portfolio presentation.
 
