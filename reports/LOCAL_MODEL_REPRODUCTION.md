@@ -17,7 +17,7 @@
 | LightGBM best iteration | 252 |
 | Bootstrap replicates | 200 patient-cluster resamples |
 
-The classifier is trained only on pre-onset patient-hours. Full held-out patient timelines are retained for the official PhysioNet/CinC 2019 utility evaluator. The classifier is trained only on pre-onset patient-hours. Full held-out patient timelines are retained for the official PhysioNet/CinC 2019 utility evaluator. PR-AUC, AUROC and Brier score below are threshold-independent. Threshold-dependent clinical metrics and normalized utility are withheld until the exact vendored scorer is rerun end-to-end.
+The classifier is trained only on pre-onset patient-hours. Full held-out patient timelines are retained for the official PhysioNet/CinC 2019 utility evaluator. PR-AUC, AUROC and Brier score below are threshold-independent. Threshold-dependent clinical metrics and normalized utility are withheld until the exact vendored scorer is rerun end-to-end.
 
 ## Threshold-independent held-out ranking results
 
