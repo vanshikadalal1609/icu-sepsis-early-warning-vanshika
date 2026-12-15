@@ -22,10 +22,13 @@ def validate_frame(df: pd.DataFrame) -> pd.DataFrame:
 
 def make_six_hour_target(df: pd.DataFrame, horizon: int = 6) -> pd.DataFrame:
     """Infer onset = first positive-label hour + 6; predict onset in (t,t+horizon]."""
+    if horizon < 1:
+        raise ValueError("horizon must be a positive integer")
     x = df.copy()
-    first_positive = x.loc[x.SepsisLabel.eq(1)].groupby("Patient_ID").Hour.min() + 6
-    x["__onset"] = x.Patient_ID.map(first_positive)
-    x["target"] = (x.__onset.notna() & (x.Hour < x.__onset) &
-                   (x.Hour + horizon >= x.__onset)).astype("int8")
-    keep = x.__onset.isna() | (x.Hour < x.__onset)
+    first_positive = x.loc[x["SepsisLabel"].eq(1)].groupby("Patient_ID")["Hour"].min() + 6
+    x["__onset"] = x["Patient_ID"].map(first_positive)
+    x["target"] = (x["__onset"].notna() & (x["Hour"] < x["__onset"]) &
+                   (x["Hour"] + horizon >= x["__onset"])).astype("int8")
+    # Never score rows at or after the inferred onset.
+    keep = x["__onset"].isna() | (x["Hour"] < x["__onset"])
     return x.loc[keep].drop(columns="__onset").reset_index(drop=True)
