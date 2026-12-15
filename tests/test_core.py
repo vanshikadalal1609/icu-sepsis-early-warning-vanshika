@@ -139,3 +139,12 @@ def test_physically_impossible_vitals_become_missing():
     assert pd.isna(z.HR.iloc[1])
     assert pd.isna(z.O2Sat.iloc[1])
     assert pd.isna(z.Temp.iloc[1])
+
+def test_alert_burden_excludes_post_onset_alerts_but_counts_full_patient_days():
+    result=alert_burden(
+      [1,1,1,1,2,2,2,2],[0,1,2,3,0,1,2,3],
+      [.9]*8,.5,[0,0,1,1,0,0,0,0],
+      eligible_mask=[True,True,False,False,True,True,True,True])
+    assert result["alert_episode_starts"]==2
+    assert result["monitored_patient_days"]==pytest.approx(8/24)
+    assert result["never_septic_episode_starts"]==1
