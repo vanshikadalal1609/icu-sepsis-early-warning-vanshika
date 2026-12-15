@@ -176,8 +176,18 @@ def main():
         joblib.dump({"model":logistic,"scaler":scaler,"imputer":imputer,
             "features":features,"threshold":log_threshold},out/"logistic_baseline.joblib")
 
-    model=lgb.LGBMClassifier(n_estimators=600,learning_rate=.04,num_leaves=31,
-      subsample=.85,colsample_bytree=.85,reg_lambda=2,random_state=42,n_jobs=-1,verbosity=-1)
+    model_params={"n_estimators":600,"learning_rate":.04,"num_leaves":31,
+      "subsample":.85,"subsample_freq":1,"colsample_bytree":.85,"reg_lambda":2,
+      "random_state":42,"n_jobs":-1,"verbosity":-1}
+    tuned_path=out/"best_params.json"
+    if tuned_path.exists():
+        tuned=json.loads(tuned_path.read_text())
+        if tuned.get("sampled_patients")==len(tr_ids|va_ids|te_ids):
+            model_params.update(tuned.get("best_params",{}))
+            print(f"Using Optuna parameters from {tuned_path}")
+        else:
+            print("Ignoring best_params.json: sampled patient count does not match this run.")
+    model=lgb.LGBMClassifier(**model_params)
     model.fit(Xtr,fit.target,eval_set=[(Xva,valid.target)],
       callbacks=[lgb.early_stopping(50,verbose=False)])
     pva=model.predict_proba(Xva)[:,1]; pte=model.predict_proba(Xte)[:,1]
