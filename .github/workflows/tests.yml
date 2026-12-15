@@ -13,3 +13,4 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: pytest -q
       - run: python -m compileall -q src scripts dashboard
+      - run: bash -n scripts/run_pipeline.sh
