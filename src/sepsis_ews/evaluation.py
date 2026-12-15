@@ -125,7 +125,7 @@ def clinical_event_metrics(frame, probabilities, threshold):
     z["alert"]=np.asarray(probabilities)>=threshold
     septic=z[z.onset_hour.notna()]
     never=z[z.onset_hour.isna()]
-    event_rows=septic[septic.Hour<=septic.onset_hour]
+    event_rows=septic[septic.Hour<septic.onset_hour]
     detected=[]
     for patient_id,rows in event_rows[event_rows.alert].groupby("Patient_ID",sort=False):
         onset=float(rows.onset_hour.iloc[0])
