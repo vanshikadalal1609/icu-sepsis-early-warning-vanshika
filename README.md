@@ -70,6 +70,10 @@ psql "$DATABASE_URL" -f sql/04_refresh_views.sql
 
 It creates the staging and normalized schemas, truncates only the staging table before reload, copies validated chunks, populates `clinical.patients`, `clinical.icu_stays`, `clinical.hourly_vitals` and `clinical.hourly_labs`, then checks staging-to-clinical row reconciliation. Keep database credentials out of GitHub.
 
+## Run without installing anything on your Mac (Google Colab)
+
+If local Python setup is difficult, use the [one-click Google Colab notebook](https://colab.research.google.com/github/vanshikadalal1609/icu-sepsis-early-warning-vanshika/blob/main/notebooks/ICU_Sepsis_Early_Warning_One_Click.ipynb). Open it, choose a runtime, run the cells in order, and upload the authorized combined training CSV when prompted. It runs the default 15,000-patient pipeline, validates the generated artifacts, and downloads a ZIP of reports and outputs. Keep raw data and patient-level predictions private. Runtime availability and memory depend on your Colab account; if the session runs out of memory, use a high-RAM runtime or reduce the patient sample.
+
 ## Run on macOS / VS Code
 
 ```bash
