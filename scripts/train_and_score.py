@@ -217,20 +217,20 @@ def main():
     news_valid_mask=news_valid.notna(); news_test_mask=news_test.notna()
     news_valid_full,news_valid_full_components=news2_proxy_score(valid_all)
     news_test_full,news_test_full_components=news2_proxy_score(test_all)
-    # The ordinal score is scaled to [0,1] only as a ranking input for the official utility evaluator.
-    news_valid_full_probability=(news_valid_full/16.0).fillna(0).clip(0,1).to_numpy()
-    news_test_full_probability=(news_test_full/16.0).fillna(0).clip(0,1).to_numpy()
+    # The ordinal score is scaled by the theoretical maximum score (17) to [0,1] only as a ranking input for the official utility evaluator.
+    news_valid_full_probability=(news_valid_full/17.0).fillna(0).clip(0,1).to_numpy()
+    news_test_full_probability=(news_test_full/17.0).fillna(0).clip(0,1).to_numpy()
     news2_report=None
     if news_valid_mask.any() and news_test_mask.any():
         news_threshold=threshold_for_specificity(valid.loc[news_valid_mask,"target"],
-                                                  (news_valid.loc[news_valid_mask]/16.0),.90)
+                                                  (news_valid.loc[news_valid_mask]/17.0),.90)
         news2_report={"description":"Partial NEWS2-inspired ordinal score scaled to [0,1] for ranking; consciousness/GCS unavailable and FiO2 is only an oxygen-support proxy. Not a calibrated probability.",
           "minimum_observed_components":4,"validation_coverage":float(news_valid_mask.mean()),
           "test_coverage":float(news_test_mask.mean()),
           "mean_observed_components_test":float(news_test_components.mean()),
           "threshold":float(news_threshold),
-          "test":metrics(test.loc[news_test_mask,"target"],(news_test.loc[news_test_mask]/16.0),news_threshold),
-          "test_confidence_intervals":patient_bootstrap_ci(test.loc[news_test_mask,"target"],(news_test.loc[news_test_mask]/16.0),test.loc[news_test_mask,"Patient_ID"],news_threshold,args.bootstrap_reps),
+          "test":metrics(test.loc[news_test_mask,"target"],(news_test.loc[news_test_mask]/17.0),news_threshold),
+          "test_confidence_intervals":patient_bootstrap_ci(test.loc[news_test_mask,"target"],(news_test.loc[news_test_mask]/17.0),test.loc[news_test_mask,"Patient_ID"],news_threshold,args.bootstrap_reps),
           "official_validation_metrics":official_utility(valid_all,news_valid_full_probability,news_threshold),
           "official_test_metrics":official_utility(test_all,news_test_full_probability,news_threshold),
           "official_test_utility_confidence_intervals":patient_bootstrap_official_utility(test_all,news_test_full_probability,news_threshold,args.bootstrap_reps)}
@@ -268,7 +268,7 @@ def main():
     if logistic_report is not None:
         baseline["logistic_probability"]=pte_log
     if news2_report is not None:
-        baseline["news2_proxy_probability"]=(news_test/16.0).to_numpy()
+        baseline["news2_proxy_probability"]=(news_test/17.0).to_numpy()
     baseline.to_csv(out/"baseline_predictions.csv",index=False)
     pd.DataFrame({"feature":features,"importance":model.feature_importances_}).sort_values(
        "importance",ascending=False).to_csv(out/"feature_importance.csv",index=False)
