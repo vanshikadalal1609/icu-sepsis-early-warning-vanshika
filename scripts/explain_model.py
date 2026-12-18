@@ -30,6 +30,8 @@ def main():
     ap.add_argument("--predictions",default="artifacts/test_predictions.csv")
     ap.add_argument("--data",default="data/raw/Dataset.csv")
     ap.add_argument("--rows",type=int,default=2000)
+    ap.add_argument("--max-alerts",type=int,default=100,
+                    help="Maximum alert rows to explain; bounds memory use")
     a=ap.parse_args()
     art=Path(a.artifacts); bundle=joblib.load(art/"model.joblib")
     model,imputer,features=bundle["model"],bundle["imputer"],bundle["features"]
@@ -38,12 +40,15 @@ def main():
     early=predictions[~predictions.post_onset.astype(bool)].copy()
     sample=early.sample(n=min(a.rows,len(early)),random_state=42).copy()
     all_alerts=early[early.risk_probability>=threshold].copy()
+    # Explaining every alert can pull thousands of complete patient timelines into RAM.
+    # Use a deterministic, bounded sample for the SHAP artifact instead.
+    alert_sample=all_alerts.sort_values("risk_probability",ascending=False).head(a.max_alerts).copy()
     cases=choose_cases(predictions,threshold)
     case_rows=[]
     for label,row in cases:
         item=row.copy(); item["case_type"]=label; case_rows.append(item)
     selected=pd.concat([sample.assign(case_type="Global sample"),
-      all_alerts.assign(case_type="Alert explanation"),pd.DataFrame(case_rows)],ignore_index=True) if case_rows else pd.concat([sample.assign(case_type="Global sample"),all_alerts.assign(case_type="Alert explanation")],ignore_index=True)
+      alert_sample.assign(case_type="Alert explanation"),pd.DataFrame(case_rows)],ignore_index=True) if case_rows else pd.concat([sample.assign(case_type="Global sample"),alert_sample.assign(case_type="Alert explanation")],ignore_index=True)
     selected=selected.drop_duplicates(["Patient_ID","Hour"],keep="last")
     wanted=set(selected.Patient_ID.unique())
     chunks=[]
@@ -132,5 +137,5 @@ def main():
     (art/"shap_case_studies.json").write_text(json.dumps({
       "threshold":threshold,"cases":case_summary,
       "note":"Case types are selected from held-out patient timelines. If a case type is absent in this cohort, it is not fabricated."},indent=2))
-    print(f"Wrote {len(all_alerts):,} alert explanations plus sampled rows ({len(rows):,} total), F11 global SHAP and {len(case_summary)} F12 case studies.")
+    print(f"Wrote {len(alert_sample):,} sampled alert explanations (of {len(all_alerts):,} eligible alerts) plus sampled rows ({len(rows):,} total), F11 global SHAP and {len(case_summary)} F12 case studies.")
 if __name__=="__main__": main()
