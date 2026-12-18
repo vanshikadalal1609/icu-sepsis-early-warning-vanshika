@@ -71,7 +71,18 @@ def main():
     for chunk in pd.read_csv(a.data,usecols=lambda c:c in cols,chunksize=200000,low_memory=False):
         chunks.append(chunk.drop_duplicates("Patient_ID",keep="first"))
     demographics=pd.concat(chunks,ignore_index=True).drop_duplicates("Patient_ID",keep="first")
-    scored=pred.merge(demographics,on="Patient_ID",how="left",validate="many_to_one")
+    # Predictions already carry dashboard demographics when available. Merge only
+    # columns absent from predictions to avoid Gender_x/Gender_y suffix collisions.
+    demographic_fields=["Age","Gender","Unit1","Unit2"]
+    missing_fields=[name for name in demographic_fields if name not in pred.columns]
+    if missing_fields:
+        lookup=demographics[["Patient_ID"]+missing_fields]
+        scored=pred.merge(lookup,on="Patient_ID",how="left",validate="many_to_one")
+    else:
+        scored=pred.copy()
+    for name in demographic_fields:
+        if name not in scored.columns:
+            scored[name]=np.nan
     scored["gender_label"]=np.select([pd.to_numeric(scored.Gender,errors="coerce").eq(0),
       pd.to_numeric(scored.Gender,errors="coerce").eq(1)],["Female","Male"],default="Unknown")
     scored["age_group"]=pd.cut(pd.to_numeric(scored.Age,errors="coerce"),
