@@ -1,6 +1,6 @@
 # Development Sprint Status
 
-Last updated: 15 December 2026
+Last updated: 18 December 2026
 
 ## Current state
 
@@ -31,20 +31,27 @@ The source CSV is deliberately excluded from GitHub. Place the authorized file a
 - Added a Streamlit AppTest smoke test that launches the dashboard against a synthetic held-out cohort; the complete GitHub Actions workflow passed, including pytest, compilation, Ruff undefined-name check, shell syntax and PostgreSQL 16 smoke integration.
 - Added a fail-fast artifact validator for model bundle, metrics, held-out predictions, top-three SHAP drivers, subgroup audit and PRD figures F1–F13; wired it into the one-command pipeline so a run cannot print 'Pipeline complete' when required deliverables are missing.
 
+## Colab and release-readiness follow-up — 18 December 2026
+
+- Added a one-click Colab workflow that installs the editable package, mounts private Google Drive data, validates required dataset columns, verifies the `sepsis_ews` import, and runs the pipeline with a captured diagnostic log.
+- Removed the legacy browser upload cell to avoid a second large-file upload prompt.
+- Added a privacy-filtered submission ZIP that excludes the raw CSV and row-level prediction/explanation outputs.
+- Updated README instructions and added `docs/REPRODUCTION_GUIDE.md` covering Colab/local execution, artifact gates, dashboard requirements, privacy and interpretation guardrails.
+- GitHub Actions passed for the Colab import-path fix, Drive loader, removal of the obsolete upload cell, dependency/preflight/logging hardening, ZIP privacy exclusions and README updates.
+- The full data-dependent Colab run remains in progress with the project owner. No new end-to-end model metrics are claimed until a complete successful run generates and validates `artifacts/metrics.json`.
+
 ## Important benchmark caveat
 
 The README and model card now contain fresh local reproduction metrics from the supplied CSV using the current sampling, feature, split and default model settings. These results are recorded in `reports/LOCAL_MODEL_REPRODUCTION.md`; they are not yet the final artifacts from the full repository pipeline. Re-run `bash scripts/run_pipeline.sh` and reconcile `artifacts/metrics.json` before calling the release benchmark final.
 
 ## Next work session — priority order
 
-1. Run `bash scripts/run_pipeline.sh` with the supplied CSV and reconcile its metrics against `reports/LOCAL_MODEL_REPRODUCTION.md`.
-2. Run the new full-timeline official utility threshold search and verify the bootstrap point estimate matches the official evaluator on the real cohort.
-3. Resolve any runtime issues from full-data EDA, logistic baseline, partial NEWS2 proxy, bootstrap, subgroup audit, and local explanation steps.
-4. Replace historical baseline figures only with verified fresh metrics.
-5. Execute and review the generated PRD F1–F13 figures; verify dashboard filters, census replay and top-driver joins.
-6. Validate Optuna tuning runtime and review grouped-CV trial results; add out-of-fold threshold analysis and assess whether model/baseline confidence intervals separate.
-7. Review the PostgreSQL 16 CI smoke-test result, then validate the full 1.5m-row load and held-out prediction ingestion against a local PostgreSQL instance.
-8. Review model card, safety limits, README, and final portfolio presentation.
+1. Complete the current Colab run and reconcile its metrics against `reports/LOCAL_MODEL_REPRODUCTION.md`.
+2. Resolve any runtime issues from full-data EDA, logistic baseline, partial NEWS2 proxy, bootstrap, subgroup audit, and SHAP explanation steps.
+3. Review F1–F13 generated figures and inspect dashboard filters, census replay and top-driver joins using fresh artifacts.
+4. Validate Optuna grouped-CV runtime and results only after the untuned pipeline succeeds.
+5. Validate the full 1.5m-row PostgreSQL load and held-out prediction ingestion against a local PostgreSQL instance.
+6. Review final aggregate metrics, model card, safety limits and internship handoff materials.
 
 ## Non-negotiable safety constraints
 
