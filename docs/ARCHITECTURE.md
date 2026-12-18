@@ -45,4 +45,4 @@ flowchart TD
 
 ## Operational status
 
-This is a reproducible research/portfolio prototype. Automated Python tests, compilation and shell checks run in GitHub Actions. PostgreSQL schema and view integration is being added to CI. The full cohort pipeline, local database ingestion and all generated artifacts must still be executed and reviewed before calling a release benchmark complete.
+This is a reproducible research/portfolio prototype. Automated Python tests, compilation, Ruff undefined-name checks, shell syntax checks, and PostgreSQL 16 schema/load/materialized-view smoke integration run in GitHub Actions. The one-click Colab runner installs the project, loads the private dataset from Google Drive, checks package/data preflight, captures pipeline logs and creates a privacy-filtered output bundle. The complete data-dependent pipeline, local database ingestion and generated benchmark artifacts still require a successful runtime execution and review before release.
